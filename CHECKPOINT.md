@@ -15,10 +15,10 @@
 - Verification: `node --check src/library-enhancer.js && node --test test/*.test.js` — 77 passed; live authenticated Chromium showed the four filters, Up to date returned 3 books, Liked returned 0 of 30 for this profile, Clear restored 30 books, and console/page errors were both zero.
 - Repository was deleted and recreated after removing the personal library screenshot; only the sanitized popup screenshot remains.
 - Repository: https://github.com/SakethKanchi/storyshelf
-- Release: https://github.com/SakethKanchi/storyshelf/releases/tag/v0.1.0
+- Release: https://github.com/SakethKanchi/storyshelf/releases/tag/v0.1.1
 - Release assets: browser-specific Chrome ZIP, Firefox ZIP, and `SHA256SUMS.txt`; public downloads smoke-tested with HTTP 200.
 - Firefox crash mitigation: release no longer exposes an `.xpi`; the Firefox ZIP avoids triggering Firefox's XPI installer on download and must be loaded from `manifest.json` via `about:debugging`.
-- Verification after packaging fix: `npm test` — 78 passed; corrected Firefox ZIP returned HTTP 200 and the old XPI URL returned HTTP 404.
+- Verification for v0.1.1: `npm test` — 78 passed; Chrome and Firefox ZIP downloads returned matching SHA-256 checksums; old XPI URL remains HTTP 404.
 - Ponytail audit cleanup: shared test DOM/VM helpers replaced duplicated route fixtures and loaders; removed redundant storage fallbacks, mirrored layout fields, and a tautological ID branch.
 - Verification after cleanup: `npm test` — 78 passed; working tree contains only the audit changes and checkpoint update.
 
