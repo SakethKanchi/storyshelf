@@ -107,14 +107,7 @@
     }
     const changed = changedIds.length;
     if (!changed) return 0;
-    if (typeof storage.setBooks === 'function') {
-      await storage.setBooks(books);
-    } else if (typeof storage.updateBook === 'function') {
-      for (const id of changedIds) {
-        const chapter = progress[id];
-        await storage.updateBook(id, (book) => ({ ...book, chapter, lastReadAt: now }));
-      }
-    }
+    await storage.setBooks(books);
     return changed;
   }
 

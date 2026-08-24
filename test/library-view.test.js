@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 class Node {
   constructor(tagName) {
@@ -127,10 +125,7 @@ async function loadLibrary(books, metadata = null, coverFetch = null) {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, '..', 'src', 'library-view.js'), 'utf8'),
-    context
-  );
+  loadSource(context, 'library-view.js');
   await new Promise((resolve) => setImmediate(resolve));
   await new Promise((resolve) => setImmediate(resolve));
   return { cards: body.querySelectorAll('.webnovel-extension-library-card'), books: currentBooks, fetched };

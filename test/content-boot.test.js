@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSources } = require('./helpers/dom-fixture');
 
 function loadContentShell(url) {
   const listeners = new Map();
@@ -38,12 +36,7 @@ function loadContentShell(url) {
   context.setTimeout = setTimeout;
   context.globalThis = context;
   const files = ['route-gate.js', 'storage-adapter.js', 'content-script.js'];
-  for (const file of files) {
-    vm.runInNewContext(
-      fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'),
-      context
-    );
-  }
+  loadSources(context, files);
   return { context, listeners };
 }
 

@@ -16,7 +16,7 @@
     if (!id) return null;
     const numeric = id.match(/_(\d{5,})$/);
     if (numeric) return numeric[1];
-    return /^\d{5,}$/.test(id) ? id : id;
+    return id;
   }
 
   function cleanBookTitle(value) {

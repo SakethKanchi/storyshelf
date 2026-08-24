@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 class Element {
   constructor(id = '', options = {}) {
@@ -86,7 +84,7 @@ function loadPopup(tab, open = null, sendMessage = null) {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'popup.js'), 'utf8'), context);
+  loadSource(context, 'popup.js');
   return { viewTabs, views, libraryButton: elements.get('open-library') };
 }
 

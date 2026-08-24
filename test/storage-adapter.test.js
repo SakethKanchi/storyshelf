@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSources } = require('./helpers/dom-fixture');
 
 function loadStorage(initial = {}, legacyBooks = null) {
   const data = { ...initial };
@@ -26,12 +24,7 @@ function loadStorage(initial = {}, legacyBooks = null) {
     },
   };
   context.globalThis = context;
-  for (const file of ['book-state.js', 'storage-adapter.js']) {
-    vm.runInNewContext(
-      fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'),
-      context
-    );
-  }
+  loadSources(context, ['book-state.js', 'storage-adapter.js']);
   return { api: context.WebnovelExtensionStorage, state: context.WebnovelBookState, data };
 }
 

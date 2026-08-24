@@ -29,14 +29,7 @@
       changed = true;
     }
     if (!changed) return;
-    if (typeof storage.setBooks === 'function') {
-      await storage.setBooks(nextBooks);
-    } else if (typeof storage.updateBook === 'function') {
-      for (const [id, book] of Object.entries(nextBooks)) {
-        if (book === books[id]) continue;
-        await storage.updateBook(id, book);
-      }
-    }
+    await storage.setBooks(nextBooks);
     document.dispatchEvent(new CustomEvent('webnovel-extension-books-changed'));
   }
 

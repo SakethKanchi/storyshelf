@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 class Node {
   constructor(tagName, options = {}) {
@@ -128,7 +126,7 @@ function loadList() {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'progress-tracker.js'), 'utf8'), context);
+  loadSource(context, 'progress-tracker.js');
   return { card, get observer() { return observer; } };
 }
 

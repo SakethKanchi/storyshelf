@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 test('background opens the extension library for runtime messages', async () => {
   let onMessage;
@@ -20,7 +18,7 @@ test('background opens the extension library for runtime messages', async () => 
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'background.js'), 'utf8'), context);
+  loadSource(context, 'background.js');
   await onMessage({ type: 'open-library' });
   assert.equal(created.url, 'moz-extension://test/src/library.html');
   assert.equal(created.active, true);

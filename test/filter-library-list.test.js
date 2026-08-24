@@ -1,96 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { Element, loadSources } = require('./helpers/dom-fixture');
 
-class Element {
-  constructor(tagName, options = {}) {
-    this.tagName = tagName.toUpperCase();
-    this.className = options.className || '';
-    this.attributes = { ...(options.attributes || {}) };
-    this.style = { display: options.display || '' };
-    this.dataset = {};
-    this.parentElement = null;
-    this.children = [];
-    this.ownText = options.text || '';
-    this.width = options.width || 260;
-    this.height = options.height || 180;
-  }
-
-  appendChild(child) {
-    if (child.parentElement) {
-      child.parentElement.children = child.parentElement.children.filter((item) => item !== child);
-    }
-    child.parentElement = this;
-    this.children.push(child);
-    return child;
-  }
-
-  get textContent() {
-    return this.ownText + this.children.map((child) => child.textContent).join('');
-  }
-
-  set textContent(value) {
-    this.ownText = String(value);
-    this.children = [];
-  }
-
-  getAttribute(name) {
-    return this.attributes[name] ?? null;
-  }
-
-  matches(selector) {
-    const alternatives = selector.split(',').map((part) => part.trim()).filter(Boolean);
-    if (alternatives.length > 1) return alternatives.some((part) => this.matches(part));
-    const simple = alternatives[0] || '';
-    if (simple === '*') return true;
-    if (simple === 'a[href*="/book/"]') {
-      return this.tagName === 'A' && (this.getAttribute('href') || '').includes('/book/');
-    }
-    if (simple === 'a[href*="/tags/"]' || simple === 'a[href*="/tag/"]') {
-      return this.tagName === 'A' && /\/tags?\//.test(this.getAttribute('href') || '');
-    }
-    if (simple === 'h1' || simple === 'h2' || simple === 'h3') return this.tagName === simple.toUpperCase();
-    if (simple === 'li') return this.tagName === 'LI';
-    if (simple === '.g_col' || simple === '.g_book_item') {
-      return this.className.split(/\s+/).includes(simple.slice(1));
-    }
-    if (simple === '[data-report-dt="cbid"]') return this.getAttribute('data-report-dt') === 'cbid';
-    if (simple.includes('[class*="title"]')) return this.className.toLowerCase().includes('title');
-    if (simple.includes('[class*="story-item"]')) return this.className.includes('story-item');
-    if (simple.includes('[class*="book-item"]')) return this.className.includes('book-item');
-    if (simple.includes('[class*="shelf"]')) return this.className.includes('shelf');
-    return false;
-  }
-
-  querySelectorAll(selector) {
-    const matches = [];
-    const visit = (element) => {
-      if (element.matches(selector)) matches.push(element);
-      element.children.forEach(visit);
-    };
-    this.children.forEach(visit);
-    return matches;
-  }
-
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] || null;
-  }
-
-  closest(selector) {
-    let element = this;
-    while (element) {
-      if (element.matches(selector)) return element;
-      element = element.parentElement;
-    }
-    return null;
-  }
-
-  getBoundingClientRect() {
-    return { width: this.width, height: this.height };
-  }
-}
 
 function loadLibraryList(settings) {
   const body = new Element('body');
@@ -146,9 +57,7 @@ function loadLibraryList(settings) {
   };
   context.globalThis = context;
 
-  for (const file of ['book-state.js', 'storage-adapter.js', 'filter-rules.js', 'page-layouts.js', 'list-filter.js']) {
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'), context, { filename: file });
-  }
+  loadSources(context, ['book-state.js', 'storage-adapter.js', 'filter-rules.js', 'page-layouts.js', 'list-filter.js']);
   return { context, list, cards, runtimeListeners };
 }
 
@@ -163,7 +72,6 @@ test('discovers native library-list cards and owns the exact route page', () => 
   assert.equal(fixture.context.WebnovelExtensionRuntime.route.page, 'library-list');
   const layout = fixture.context.WebnovelExtensionPageLayouts.forRoute(fixture.context.WebnovelExtensionRuntime.route);
   assert.ok(layout, 'library-list must have a list-filter layout adapter');
-  assert.equal(layout.page, 'library-list');
   assert.equal(fixture.list.children.length, 3);
   assert.equal(visibleTitles(fixture.cards).length, 3);
 });

@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 class Node {
   constructor(tagName, { attributes = {}, text = '' } = {}) {
@@ -61,10 +59,7 @@ function loadSync(root, books = {}) {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, '..', 'src', 'library-sync.js'), 'utf8'),
-    context
-  );
+  loadSource(context, 'library-sync.js');
   return { api: context.WebnovelExtensionLibrarySync, updates, get setBooksCalls() { return setBooksCalls; } };
 }
 

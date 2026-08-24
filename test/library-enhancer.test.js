@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 class Node {
   constructor(tagName) {
@@ -182,10 +180,7 @@ async function loadLibrary(books = null, followCheck = null) {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, '..', 'src', 'library-enhancer.js'), 'utf8'),
-    context
-  );
+  loadSource(context, 'library-enhancer.js');
   await new Promise((resolve) => setImmediate(resolve));
   await new Promise((resolve) => setImmediate(resolve));
   return { body, list, root: body.querySelector('.webnovel-extension-native-library-tools') };

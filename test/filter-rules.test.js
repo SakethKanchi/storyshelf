@@ -1,15 +1,10 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 function loadRules() {
   const context = { globalThis: {} };
-  vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, '..', 'src', 'filter-rules.js'), 'utf8'),
-    context
-  );
+  loadSource(context, 'filter-rules.js');
   return context.globalThis.WebnovelFilterRules;
 }
 

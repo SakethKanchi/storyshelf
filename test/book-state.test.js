@@ -1,15 +1,10 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 function loadState() {
   const context = { globalThis: {} };
-  vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, '..', 'src', 'book-state.js'), 'utf8'),
-    context
-  );
+  loadSource(context, 'book-state.js');
   return context.globalThis.WebnovelBookState;
 }
 

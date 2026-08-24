@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { loadSource } = require('./helpers/dom-fixture');
 
 class Node {
   constructor(tagName, options = {}) {
@@ -137,8 +135,8 @@ test('keeps mark controls outside the cover anchor layout and restores them for 
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'page-layouts.js'), 'utf8'), context);
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'mark-controls.js'), 'utf8'), context);
+  loadSource(context, 'page-layouts.js');
+  loadSource(context, 'mark-controls.js');
   const style = html.children.find((node) => node.id === 'webnovel-extension-mark-style');
   assert.ok(style);
   assert.doesNotMatch(style.textContent, /webnovel-extension-mark-host\s*{\s*position/);
@@ -197,8 +195,8 @@ test('does not observe the entire document on book routes', () => {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'page-layouts.js'), 'utf8'), context);
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'mark-controls.js'), 'utf8'), context);
+  loadSource(context, 'page-layouts.js');
+  loadSource(context, 'mark-controls.js');
   assert.equal(observed, false);
 });
 
@@ -252,8 +250,8 @@ test('follows a book from its detail actions and stores metadata', async () => {
     globalThis: null,
   };
   context.globalThis = context;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'page-layouts.js'), 'utf8'), context);
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'mark-controls.js'), 'utf8'), context);
+  loadSource(context, 'page-layouts.js');
+  loadSource(context, 'mark-controls.js');
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   const actions = body.children.find((node) => node.className.includes('webnovel-extension-book-actions'));

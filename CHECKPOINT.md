@@ -19,6 +19,8 @@
 - Release assets: browser-specific Chrome ZIP, Firefox ZIP, and `SHA256SUMS.txt`; public downloads smoke-tested with HTTP 200.
 - Firefox crash mitigation: release no longer exposes an `.xpi`; the Firefox ZIP avoids triggering Firefox's XPI installer on download and must be loaded from `manifest.json` via `about:debugging`.
 - Verification after packaging fix: `npm test` — 78 passed; corrected Firefox ZIP returned HTTP 200 and the old XPI URL returned HTTP 404.
+- Ponytail audit cleanup: shared test DOM/VM helpers replaced duplicated route fixtures and loaders; removed redundant storage fallbacks, mirrored layout fields, and a tautological ID branch.
+- Verification after cleanup: `npm test` — 78 passed; working tree contains only the audit changes and checkpoint update.
 
 ## Locked decisions
 - Logged-in native library progress is authoritative when available.
