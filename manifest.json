@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StoryShelf",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Filter, follow, and track your WebNovel stories.",
   "permissions": ["storage", "tabs"],
   "content_security_policy": {
