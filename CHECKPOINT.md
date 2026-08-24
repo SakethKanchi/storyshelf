@@ -16,7 +16,9 @@
 - Repository was deleted and recreated after removing the personal library screenshot; only the sanitized popup screenshot remains.
 - Repository: https://github.com/SakethKanchi/storyshelf
 - Release: https://github.com/SakethKanchi/storyshelf/releases/tag/v0.1.0
-- Release assets: browser-specific Chrome ZIP, Firefox XPI, and `SHA256SUMS.txt`; public downloads smoke-tested with HTTP 200.
+- Release assets: browser-specific Chrome ZIP, Firefox ZIP, and `SHA256SUMS.txt`; public downloads smoke-tested with HTTP 200.
+- Firefox crash mitigation: release no longer exposes an `.xpi`; the Firefox ZIP avoids triggering Firefox's XPI installer on download and must be loaded from `manifest.json` via `about:debugging`.
+- Verification after packaging fix: `npm test` — 78 passed; corrected Firefox ZIP returned HTTP 200 and the old XPI URL returned HTTP 404.
 
 ## Locked decisions
 - Logged-in native library progress is authoritative when available.
