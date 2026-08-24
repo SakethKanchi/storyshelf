@@ -13,9 +13,9 @@
 - Ranking refresh fix: live WebNovel cards are `section.g_hr` rows, so ranking now has an explicit `section.g_hr` selector; a lightweight body watcher reattaches/reapplies filters when infinite-scroll replaces/appends result rows.
 - Comprehensive filter fixtures cover stories, ranking, search, genre/genres, tag/tags, category/categories, library-list, and native library behavior. Firefox/Chromium live ranking test applied include `action` + exclude `harem`, verified first rows, scrolled to load 40 rows, and verified all 16 visible rows matched after refresh.
 - Verification: `node --check src/library-enhancer.js && node --test test/*.test.js` — 77 passed; live authenticated Chromium showed the four filters, Up to date returned 3 books, Liked returned 0 of 30 for this profile, Clear restored 30 books, and console/page errors were both zero.
+- Repository was deleted and recreated after removing the personal library screenshot; only the sanitized popup screenshot remains.
 - Repository: https://github.com/SakethKanchi/storyshelf
-- Release: https://github.com/SakethKanchi/storyshelf/releases/tag/v0.1.0
-- Build: `npm test && npm run build`; Chrome ZIP and unsigned Firefox XPI published with `SHA256SUMS.txt`.
+- The prior v0.1.0 release was removed with the deleted repository; no release has been recreated.
 
 ## Locked decisions
 - Logged-in native library progress is authoritative when available.
