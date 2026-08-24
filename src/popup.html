@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>StoryShelf</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-kicker">STORYSHELF / WEBNOVEL</span>
+        </div>
+        <span class="build-tag">QUIET MODE</span>
+      </header>
+
+      <nav class="view-tabs" aria-label="StoryShelf views" role="tablist">
+        <button class="view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="view-desk" data-view="desk">Desk</button>
+        <button class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="view-filters" data-view="filters">Filters <span id="filter-count" class="tab-count">0</span></button>
+      </nav>
+
+      <section id="view-desk" class="view is-active" role="tabpanel" aria-labelledby="tab-desk">
+        <section class="hero" aria-labelledby="hero-title">
+          <p class="eyebrow">YOUR READING DESK</p>
+          <h1 id="hero-title">Reading,<br><em>tuned.</em></h1>
+          <p class="hero-copy">Keep the good stories close. Let the noise fall away.</p>
+        </section>
+
+        <section class="control-panel" aria-labelledby="control-title">
+          <div class="control-copy">
+            <p class="section-label">EXTENSION STATE</p>
+            <h2 id="control-title">StoryShelf is <span id="state-label">loading</span></h2>
+            <p id="state-copy">Checking your saved preference.</p>
+          </div>
+          <label class="toggle">
+            <span class="sr-only">Enable StoryShelf</span>
+            <input id="enabled-toggle" type="checkbox">
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+          </label>
+        </section>
+
+        <section class="signal-row" aria-label="Extension characteristics">
+          <div class="signal">
+            <span class="signal-value">01</span>
+            <span class="signal-label">storage<br>read</span>
+          </div>
+          <div class="signal">
+            <span class="signal-value">IDLE</span>
+            <span class="signal-label">page<br>friendly</span>
+          </div>
+          <div class="signal">
+            <span class="signal-value">M/V3</span>
+            <span class="signal-label">WebExt<br>native</span>
+          </div>
+        </section>
+
+        <section class="actions" aria-label="StoryShelf shortcuts">
+          <button id="open-library" class="primary-action" type="button">
+            <span>Open my library</span>
+            <span class="action-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button id="open-browse" class="secondary-action" type="button">
+            <span>Browse stories</span>
+            <span class="action-arrow" aria-hidden="true">↗</span>
+          </button>
+        </section>
+      </section>
+
+      <section id="view-filters" class="view" role="tabpanel" aria-labelledby="tab-filters" hidden>
+        <div class="view-heading">
+          <p class="eyebrow">FILTER DESK</p>
+          <h2>Shape the shelf.</h2>
+          <p>These settings stay quiet until you use them on a browse page.</p>
+        </div>
+
+        <section class="filter-block filter-mode-block" aria-labelledby="filter-mode-title">
+          <div>
+            <p class="section-label">RUN MODE</p>
+            <h3 id="filter-mode-title">Filter matching novels</h3>
+            <p class="field-hint">Hide books that miss your rules.</p>
+          </div>
+          <label class="mini-toggle">
+            <span class="sr-only">Enable browse filters</span>
+            <input id="filters-enabled" type="checkbox">
+            <span class="mini-track" aria-hidden="true"><span></span></span>
+          </label>
+        </section>
+
+        <section class="filter-block" aria-labelledby="tag-rules-title">
+          <div class="block-heading">
+            <div>
+              <p class="section-label">TAG RULES</p>
+              <h3 id="tag-rules-title">Keep the signal</h3>
+              <p class="field-hint">Match all included tags. Separate pasted tags with commas.</p>
+            </div>
+            <span class="block-index">01</span>
+          </div>
+          <div class="tag-entry">
+            <label class="sr-only" for="exclude-tag-input">Exclude tag</label>
+            <input id="exclude-tag-input" type="text" placeholder="Exclude tag, press Enter">
+            <button id="add-exclude-tag" class="icon-button" type="button" aria-label="Add excluded tag">+</button>
+          </div>
+          <div id="exclude-tags" class="tag-list" aria-label="Excluded tags"></div>
+          <div class="tag-entry include-entry">
+            <label class="sr-only" for="include-tag-input">Include tag</label>
+            <input id="include-tag-input" type="text" placeholder="Include tag, press Enter">
+            <button id="add-include-tag" class="icon-button" type="button" aria-label="Add included tag">+</button>
+          </div>
+          <div id="include-tags" class="tag-list" aria-label="Included tags"></div>
+        </section>
+
+        <section class="filter-block" aria-labelledby="thresholds-title">
+          <div class="block-heading">
+            <div>
+              <p class="section-label">THRESHOLDS</p>
+              <h3 id="thresholds-title">Set the floor</h3>
+            </div>
+            <span class="block-index">02</span>
+          </div>
+          <div class="threshold-grid">
+            <label class="field-control">
+              <span>Rating</span>
+              <input id="min-rating" type="number" min="0" max="5" step="0.1" inputmode="decimal" placeholder="0">
+            </label>
+            <label class="field-control">
+              <span>Chapters</span>
+              <input id="min-chapters" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field-control">
+              <span>Power stones</span>
+              <input id="min-stones" type="number" min="0" step="100" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field-control">
+              <span>Sort order</span>
+              <select id="sort-mode">
+                <option value="">Site order</option>
+                <option value="rating">Rating high</option>
+                <option value="chapters">Chapters high</option>
+                <option value="chaptersAsc">Chapters low</option>
+                <option value="stones">Power stones</option>
+                <option value="title">Title A to Z</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="filter-block option-block" aria-labelledby="options-title">
+          <div class="block-heading">
+            <div>
+              <p class="section-label">EXCEPTIONS</p>
+              <h3 id="options-title">Keep context</h3>
+            </div>
+            <span class="block-index">03</span>
+          </div>
+          <label class="check-row"><input id="show-unrated" type="checkbox"><span>Keep books with unknown ratings</span></label>
+          <label class="check-row"><input id="show-blocked" type="checkbox"><span>Show books marked blocked</span></label>
+          <label class="check-row"><input id="hide-library-books" type="checkbox"><span>Skip books already in my library</span></label>
+        </section>
+
+        <button id="reset-filters" class="reset-button" type="button">Reset filter desk</button>
+      </section>
+
+      <footer class="status-line" aria-live="polite">
+        <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Ready for Webnovel pages.</span>
+      </footer>
+    </main>
+    <script src="storage-adapter.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
