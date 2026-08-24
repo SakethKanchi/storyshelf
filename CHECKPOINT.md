@@ -15,7 +15,8 @@
 - Verification: `node --check src/library-enhancer.js && node --test test/*.test.js` — 77 passed; live authenticated Chromium showed the four filters, Up to date returned 3 books, Liked returned 0 of 30 for this profile, Clear restored 30 books, and console/page errors were both zero.
 - Repository was deleted and recreated after removing the personal library screenshot; only the sanitized popup screenshot remains.
 - Repository: https://github.com/SakethKanchi/storyshelf
-- The prior v0.1.0 release was removed with the deleted repository; no release has been recreated.
+- Release: https://github.com/SakethKanchi/storyshelf/releases/tag/v0.1.0
+- Release assets: browser-specific Chrome ZIP, Firefox XPI, and `SHA256SUMS.txt`; public downloads smoke-tested with HTTP 200.
 
 ## Locked decisions
 - Logged-in native library progress is authoritative when available.
