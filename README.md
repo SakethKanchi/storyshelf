@@ -28,11 +28,11 @@ Download the browser-specific artifact from the [Releases page](https://github.c
 
 ### Firefox
 
-The release artifact is an unsigned `.xpi`, intended for local development and testing.
+Firefox releases use a ZIP so clicking the download link does not trigger Firefox's XPI installer. Extract the ZIP before loading it.
 
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Choose **Load Temporary Add-on**.
-3. Select `storyshelf-firefox-v*.xpi`.
+3. Open the extracted folder and select `manifest.json`.
 
 Temporary Firefox add-ons are removed when Firefox closes. A permanently installable Firefox build requires Mozilla signing through AMO.
 

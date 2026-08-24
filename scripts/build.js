@@ -14,7 +14,7 @@ const version = manifest.version;
 const packageFiles = ['src', 'icons'];
 const packageNames = {
   chrome: `storyshelf-chrome-v${version}.zip`,
-  firefox: `storyshelf-firefox-v${version}.xpi`,
+  firefox: `storyshelf-firefox-v${version}.zip`,
 };
 
 function assertFile(relativePath) {
