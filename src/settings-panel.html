@@ -1,0 +1,79 @@
+<section class="ss-settings-panel ss-surface" role="dialog" aria-labelledby="ss-settings-title">
+  <header class="ss-settings-header">
+    <h1 id="ss-settings-title">StoryShelf settings</h1>
+    <button id="close-panel" class="ss-btn ss-btn--ghost ss-btn--icon" type="button" aria-label="Close settings" title="Close settings"></button>
+  </header>
+
+  <div class="ss-settings-tabs" role="tablist" aria-label="Settings">
+    <button id="tab-site" class="ss-settings-tab ss-btn ss-btn--ghost" type="button" role="tab" aria-selected="true" aria-controls="view-site" data-view="site">Site</button>
+    <button id="tab-reader" class="ss-settings-tab ss-btn ss-btn--ghost" type="button" role="tab" aria-selected="false" aria-controls="view-reader" data-view="reader">Reader</button>
+  </div>
+
+  <section id="view-site" role="tabpanel" aria-labelledby="tab-site">
+    <div class="ss-settings-group">
+      <label class="ss-settings-row">Enable StoryShelf <input id="enabled-toggle" class="ss-switch" type="checkbox" role="switch"></label>
+      <div class="ss-settings-row">
+        <span id="ss-theme-label">Theme</span>
+        <div class="ss-settings-tabs" role="group" aria-labelledby="ss-theme-label">
+          <button id="theme-dark" class="ss-btn ss-btn--ghost" type="button" data-theme="dark" aria-pressed="true">Dark</button>
+          <button id="theme-light" class="ss-btn ss-btn--ghost" type="button" data-theme="light" aria-pressed="false">Light</button>
+        </div>
+      </div>
+      <label class="ss-settings-row">Cleanup <input id="cleanup-toggle" class="ss-switch" type="checkbox" role="switch"></label>
+      <label class="ss-settings-row">Wide layout <input id="wide-layout-toggle" class="ss-switch" type="checkbox" role="switch"></label>
+      <label class="ss-settings-row">Card grid <input id="card-grid-toggle" class="ss-switch" type="checkbox" role="switch"></label>
+    </div>
+    <div class="ss-settings-group">
+      <h2 id="ss-blocked-title" tabindex="-1">Blocked authors</h2>
+      <ul id="blocked-authors" aria-labelledby="ss-blocked-title"></ul>
+      <p id="blocked-authors-empty" class="ss-muted">No blocked authors.</p>
+    </div>
+    <div class="ss-settings-group">
+      <div class="ss-settings-actions">
+        <button id="open-library" class="ss-btn ss-btn--primary" type="button">Open library</button>
+        <a class="ss-btn" href="https://www.webnovel.com/stories/novel-fantasy">Browse stories</a>
+      </div>
+      <p class="ss-muted">Use the filter bar on browse pages.</p>
+    </div>
+  </section>
+
+  <section id="view-reader" role="tabpanel" aria-labelledby="tab-reader" hidden>
+    <div class="ss-settings-group">
+      <div class="ss-settings-numbers" aria-describedby="ss-reader-layout-hint">
+        <label>Width (px)<input id="reader-width" class="ss-input ss-num" type="number" min="320" max="3000" step="20" inputmode="numeric"></label>
+        <label>Font size (px)<input id="reader-font-size" class="ss-input ss-num" type="number" min="10" max="48" step="1" inputmode="numeric"></label>
+        <label>Line height<input id="reader-line-height" class="ss-input ss-num" type="number" min="1" max="3" step="0.1" inputmode="decimal"></label>
+      </div>
+      <p id="ss-reader-layout-hint" class="ss-muted">Empty fields use WebNovel’s defaults.</p>
+      <label class="ss-settings-row">Justify text <input id="reader-justify-toggle" class="ss-switch" type="checkbox" role="switch"></label>
+      <label class="ss-settings-row">Hide comment markers <input id="reader-hide-comments-toggle" class="ss-switch" type="checkbox" role="switch"></label>
+    </div>
+    <div class="ss-settings-group">
+      <div class="ss-settings-row">
+        <label for="reader-text-color">Text color</label>
+        <div class="ss-settings-actions">
+          <input id="reader-text-color" class="ss-input ss-settings-color" type="color">
+          <button id="reader-text-color-reset" class="ss-btn ss-btn--ghost" type="button" aria-label="Use default text color">Default</button>
+        </div>
+      </div>
+      <div class="ss-settings-row">
+        <label for="reader-background">Background color</label>
+        <div class="ss-settings-actions">
+          <input id="reader-background" class="ss-input ss-settings-color" type="color">
+          <button id="reader-background-reset" class="ss-btn ss-btn--ghost" type="button" aria-label="Use default background color">Default</button>
+        </div>
+      </div>
+    </div>
+    <div class="ss-settings-group">
+      <div class="ss-settings-actions">
+        <button id="reader-font-choose" class="ss-btn" type="button">Choose font file</button>
+        <input id="reader-font-file" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+        <button id="reader-font-remove" class="ss-btn ss-btn--ghost" type="button">Remove</button>
+      </div>
+      <p id="reader-font-name" class="ss-muted">Using WebNovel’s font.</p>
+    </div>
+    <p class="ss-settings-shortcuts ss-muted"><kbd>←</kbd> <kbd>→</kbd> Chapters <span><kbd>+</kbd> <kbd>−</kbd> Font size</span></p>
+  </section>
+
+  <p id="status-text" class="ss-settings-status ss-muted" role="status"></p>
+</section>

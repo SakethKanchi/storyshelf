@@ -1,95 +1,63 @@
 (() => {
   'use strict';
 
-  function normalizeTagToken(value) {
-    return String(value || '')
-      .toLowerCase()
-      .replace(/^#\s*/, '')
-      .replace(/-novel$/i, '')
-      .replace(/[_./]+/g, ' ')
-      .replace(/-/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  function searchable(text) {
+    const lower = text.toLowerCase();
+    return [lower, lower.replace(/[\s_./-]+/g, '')];
   }
 
-  function compactTag(value) {
-    return normalizeTagToken(value).replace(/[\s_-]+/g, '');
+  function normalizeTag(value) {
+    return String(value || '').trim().toLowerCase().replace(/^#\s*/, '')
+      .replace(/-novel$/, '').replace(/[_./-]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  function keywordMatches(text, target) {
-    const cleanTarget = normalizeTagToken(target);
-    if (!cleanTarget) return false;
-    const normalizedText = String(text || '').toLowerCase();
-    const escaped = cleanTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    try {
-      if (new RegExp(`\\b${escaped}\\b`, 'i').test(normalizedText)) return true;
-    } catch {}
-    const compactTarget = compactTag(cleanTarget);
-    if (compactTarget.length >= 4) {
-      const compactText = normalizedText.replace(/[\s_\-./]+/g, '');
-      if (compactText.includes(compactTarget)) return true;
-    }
-    return false;
-  }
-
-  function cardMatches(card, target) {
-    if (Array.isArray(card.tags) && card.tags.length > 0) {
-      return card.tags.some((tag) => keywordMatches(tag, target));
-    }
-    return keywordMatches(card.text, target) || keywordMatches(card.pageTag, target);
-  }
-
-  function cleanTags(tags) {
-    return Array.isArray(tags)
-      ? tags.map(normalizeTagToken).filter(Boolean)
-      : [];
-  }
-
-  function numberOrNull(value) {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
-  }
-
-  function evaluate(input, rawSettings) {
-    const settings = rawSettings || {};
-    const card = input || {};
-    const pageTag = String(card.pageTag || '');
-    const reasons = [];
-
-    if (settings.enabled === false || settings.filtersEnabled === false) {
-      return { hidden: false, reasons };
-    }
-
-    const excludedTags = cleanTags(settings.excludedTags);
-    const includedTags = cleanTags(settings.includedTags);
-    if (excludedTags.some((tag) => cardMatches(card, tag) || keywordMatches(pageTag, tag))) {
-      reasons.push('excluded-tag');
-    }
-    if (
-      includedTags.length > 0 &&
-      !includedTags.every((tag) => cardMatches(card, tag) || keywordMatches(pageTag, tag))
-    ) {
-      reasons.push('missing-tag');
-    }
-
-    const thresholds = [
-      ['rating', Number(settings.minRating) || 0, numberOrNull(card.rating)],
-      ['chapters', Number(settings.minChapters) || 0, numberOrNull(card.chapters)],
-      ['stones', Number(settings.minStones) || 0, numberOrNull(card.stones)],
-    ];
-    thresholds.forEach(([name, minimum, actual]) => {
-      if (minimum <= 0) return;
-      if (actual == null) {
-        if (settings.showUnrated === false) reasons.push(`unknown-${name}`);
-        return;
-      }
-      if (actual < minimum) reasons.push(`low-${name}`);
+  function keywords(values = []) {
+    if (!Array.isArray(values)) return [];
+    return values.flatMap((value) => {
+      const tag = normalizeTag(value);
+      if (!tag) return [];
+      const word = new RegExp(`\\b${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
+      const compact = tag.replace(/\s/g, '');
+      return [([text, flat]) => word.test(text) || (compact.length >= 4 && flat.includes(compact))];
     });
-
-    if (card.blocked === true && settings.showBlocked !== true) reasons.push('blocked');
-    if (settings.hideLibraryBooks === true && card.inLibrary === true) reasons.push('in-library');
-
-    return { hidden: reasons.length > 0, reasons };
   }
 
-  globalThis.WebnovelFilterRules = Object.freeze({ evaluate });
+  function tagSet(value) {
+    return new Set(Array.isArray(value) ? value.map(normalizeTag).filter(Boolean) : []);
+  }
+
+  function authorKey(value) {
+    return typeof value === 'string' ? value.replace(/^(?:by\s+|author\s*:\s*)/i, '').trim().toLowerCase() : '';
+  }
+
+  function matchesAuthor(blocked, { authorId, authorName }) {
+    if (!Array.isArray(blocked) || !blocked.length) return false;
+    const name = authorKey(authorName);
+    return blocked.some((author) => !!(authorId && String(author?.id) === authorId)
+      || !!(name && authorKey(author?.name) === name));
+  }
+
+  function compile(settings, pageTag, query = '') {
+    if (settings.enabled === false || settings.filtersEnabled === false) return () => false;
+    const context = searchable(pageTag);
+    const excluded = keywords(settings.excludedTags);
+    const excludedPage = excluded.some((match) => match(context));
+    const included = keywords(settings.includedTags).filter((match) => !match(context));
+    const minRating = Number(settings.minRating) || 0;
+    const minChapters = Number(settings.minChapters) || 0;
+    const minStones = Number(settings.minStones) || 0;
+    const keepUnknown = settings.showUnrated !== false;
+    const below = (actual, min) => min > 0 && (actual == null ? !keepUnknown : actual < min);
+
+    return (meta, blocked, inLibrary, pendingChapters, pendingSearch) =>
+      (blocked && settings.showBlocked !== true)
+      || (inLibrary && settings.hideLibraryBooks === true)
+      || matchesAuthor(settings.blockedAuthors, meta)
+      || (query && !pendingSearch && !meta.searchText.includes(query))
+      || below(meta.rating, minRating) || (!pendingChapters && below(meta.chapters, minChapters)) || below(meta.stones, minStones)
+      || (meta.terms != null && (excludedPage || excluded.some((match) => meta.terms.some(match))
+        || included.some((match) => !meta.terms.some(match))));
+  }
+
+  globalThis.WebnovelFilterRules = { compile, normalizeTag, searchable, tagSet, matchesAuthor };
 })();

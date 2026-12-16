@@ -3,381 +3,371 @@
 
   const state = globalThis.WebnovelBookState;
   const storage = globalThis.WebnovelExtensionStorage;
-  const pageLayouts = globalThis.WebnovelExtensionPageLayouts;
-  if (!state || !storage || !pageLayouts || typeof globalThis.WebnovelExtensionOnRuntime !== 'function') return;
-
-  const MARKS = [
-    ['like', '👍', 'Like'],
-    ['dislike', '👎', 'Not for me'],
-    ['block', '🚫', 'Block'],
-  ];
-  let runtime = null;
-  let active = false;
-  let renderToken = 0;
-  let domObserver = null;
-  let renderScheduled = false;
-  let layout = null;
-
-  function isExtensionNode(node) {
-    if (!node) return true;
-    const id = node.id || '';
-    const classes = String(node.className || '');
-    return id === 'webnovel-extension-mark-style'
-      || classes.includes('webnovel-extension-mark-bar')
-      || classes.includes('webnovel-extension-book-actions');
-  }
-
-  function isExtensionMutation(mutation) {
-    const target = mutation && mutation.target;
-    if (target && target.closest && target.closest('.webnovel-extension-mark-bar, .webnovel-extension-book-actions')) return true;
-    const nodes = [
-      ...((mutation && mutation.addedNodes) || []),
-      ...((mutation && mutation.removedNodes) || []),
-    ];
-    return nodes.length > 0 && nodes.every(isExtensionNode);
-  }
-
-  function scheduleRender() {
-    if (!active || renderScheduled) return;
-    renderScheduled = true;
-    Promise.resolve().then(() => {
-      renderScheduled = false;
-      if (active) renderCards();
-    });
-  }
-
-  function mutationHasBookContent(mutation) {
-    const target = mutation && mutation.target;
-    if (target?.closest?.('a[href*="/book/"]') || target?.querySelector?.('a[href*="/book/"]')) return true;
-    const nodes = [
-      ...((mutation && mutation.addedNodes) || []),
-      ...((mutation && mutation.removedNodes) || []),
-    ];
-    return nodes.some((node) =>
-      node?.matches?.('a[href*="/book/"]')
-      || node?.querySelector?.('a[href*="/book/"]')
-    );
-  }
-
-  function watchDom() {
-    if (runtime?.route.kind !== 'list') return;
-    if (domObserver || typeof MutationObserver !== 'function' || !document.body) return;
-    domObserver = new MutationObserver((mutations) => {
-      if (!active || mutations.length === 0 || mutations.every(isExtensionMutation)) return;
-      if (!mutations.some(mutationHasBookContent)) return;
-      scheduleRender();
-    });
-    domObserver.observe(document.body, { childList: true, subtree: true });
-  }
-
+  const { TITLE_LINK, linkId, watchCards, detailHeading, detailRow, authorLink } = globalThis.WebnovelExtensionPageLayouts;
+  const { button: kitButton, icon } = globalThis.StoryShelfUI;
+  const STYLE_ID = 'storyshelf-mark-controls';
+  const ADD = 'a.g_bt_add_lib, .j_add_to_library';
+  const ACTIONS = [['like', 'Like'], ['dislike', 'Not for me'], ['block', 'Block'], ['readLater', 'Read later']];
+  const buttons = new WeakMap();
+  const bars = new Map();
   let books = {};
+  let page, unwatch, detail, stopWatchingAdd, blockedAuthors;
+  let authorWrite = Promise.resolve();
+  let bookRequest = 0;
 
-  function injectStyle() {
-    if (document.getElementById('webnovel-extension-mark-style')) return;
-    const style = document.createElement('style');
-    style.id = 'webnovel-extension-mark-style';
-    style.textContent = `
-      .webnovel-extension-mark-bar { position: absolute; z-index: 20; top: 4px; left: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity .12s; pointer-events: none; }
-      .webnovel-extension-mark-host:hover > .webnovel-extension-mark-bar,
-      .webnovel-extension-mark-bar.is-marked,
-      .webnovel-extension-mark-bar:focus-within { opacity: 1; }
-      .webnovel-extension-mark-bar button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: rgba(12, 12, 18, .9); color: #fff; cursor: pointer; pointer-events: auto; }
-      .webnovel-extension-mark-bar button.is-active { background: #fff; }
-      .webnovel-extension-mark-bar button[data-mark="like"].is-active { color: #2f9e44; }
-      .webnovel-extension-mark-bar button[data-mark="dislike"].is-active { color: #e8590c; }
-      .webnovel-extension-mark-bar button[data-mark="block"].is-active { color: #e03131; }
-      .webnovel-extension-book-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-      .webnovel-extension-book-actions button { border: 1px solid currentColor; border-radius: 999px; padding: 6px 10px; background: transparent; color: inherit; cursor: pointer; }
-      .webnovel-extension-book-actions button.is-active { background: currentColor; color: Canvas; }
-      .webnovel-extension-book-actions button[data-action="follow"].is-active { border-color: #2f9e44; background: #2f9e44; }
-    `;
-    document.documentElement.appendChild(style);
-  }
-
-  function bookIdFromHref(href) {
-    const match = String(href || '').match(/\/book\/([^/?#]+)/i);
-    return match ? state.canonicalBookId(match[1]) : null;
-  }
-
-  function idsIn(element) {
-    const ids = new Set();
-    if (!element || !element.querySelectorAll) return ids;
-    element.querySelectorAll('a[href*="/book/"]').forEach((link) => {
-      const id = bookIdFromHref(link.getAttribute('href'));
-      if (id) ids.add(id);
-    });
-    return ids;
-  }
-
-  function cardFor(link) {
-    const selector = layout && layout.cardSelectors.join(',');
-    const known = selector && link.closest && link.closest(selector);
-    if (known && idsIn(known).size === 1) return known;
-
-    let element = link.parentElement;
-    let best = null;
-    for (let depth = 0; element && element !== document.body && depth < 8; depth += 1) {
-      if (idsIn(element).size === 1) {
-        let rect = null;
-        try { rect = element.getBoundingClientRect(); } catch {}
-        if (rect && rect.width >= 80 && rect.width <= 960 && rect.height >= 48 && rect.height <= 640) best = element;
-      }
-      element = element.parentElement;
-    }
-    return best;
+  function addStyle() {
+    globalThis.WebnovelExtensionAddStyle(STYLE_ID, `
+      :where([data-ss-mark-host]:not(.pr)) { position:relative; }
+      .ss-book-actions,.ss-book-byline,.ss-card-marks { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+      .ss-book-actions { margin:4px 0 12px; gap:8px; }
+      .ss-book-byline { gap:8px; }
+      .ss-book-byline address { margin:0; }
+      .ss-book-byline address > div { font:500 13px/1.4 var(--ss-font); }
+      .ss-card-marks { position:absolute; z-index:3; inset-block-start:4px; inset-inline-end:4px; padding:4px;
+        opacity:0; pointer-events:none; transition:opacity .15s var(--ss-ease); }
+      [data-ss-mark-host]:is(:hover,:focus-within) > .ss-card-marks, .ss-card-marks[data-marked] { opacity:1; pointer-events:auto; }
+      .j_rank_wrapper > [data-ss-mark-host] > :is(.ml8,.f1) { min-width:0; }
+      .j_rank_wrapper > [data-ss-mark-host] > .ss-card-marks { position:static; align-self:flex-start; flex:none; margin-inline-start:8px; }
+      :is(${ADD}):has(+ .ss-add-options), .ss-add-options .ss-add-trigger {
+        box-sizing:border-box; height:48px; vertical-align:middle;
+        background:var(--ss-accent); color:var(--ss-accent-ink); }
+      .cha-header :is(:is(${ADD}):has(+ .ss-add-options), .ss-add-options .ss-add-trigger) { height:36px; line-height:34px; padding-block:0; }
+      :is(${ADD}):has(+ .ss-add-options) { margin-inline-end:0; border-start-end-radius:0; border-end-end-radius:0; }
+      :is(${ADD}).fl + .ss-add-options { float:left; }
+      .ss-add-options { position:relative; display:inline-flex; vertical-align:middle; }
+      .ss-add-options .ss-add-trigger { width:36px; border-inline-start-color:currentColor;
+        border-start-start-radius:0; border-end-start-radius:0; anchor-name:--ss-add-trigger; }
+      .ss-add-options .ss-add-trigger[aria-expanded="true"] .ss-icon { transform:rotate(180deg); }
+      .ss-add-menu[hidden], .ss-add-menu .ss-read-later-check[hidden] { display:none !important; }
+      .ss-add-menu { box-sizing:border-box; position:absolute; inset-block-start:calc(100% + 4px); inset-inline-end:0; z-index:10;
+        width:max-content; max-width:calc(100vw - 16px); margin:0; padding:4px; }
+      .ss-add-menu[popover] { position:fixed; inset:auto; position-anchor:--ss-add-trigger;
+        position-area:block-end span-inline-start; position-try-fallbacks:flip-block,flip-inline;
+        margin-block-start:4px; }
+      .ss-add-menu > .ss-btn { display:flex; justify-content:flex-start; width:100%; }
+      .ss-read-later-check { display:inline-flex; margin-inline-start:auto; }
+      @media (any-pointer:coarse) { .ss-card-marks { opacity:1; pointer-events:auto; } }
+      @media (prefers-reduced-motion:reduce) { .ss-card-marks { transition:none; } }
+    `);
   }
 
   function titleFor(card, id) {
-    const candidates = card ? card.querySelectorAll('a[href*="/book/"], h1, h2, h3, [class*="title"]') : [];
-    for (const element of candidates) {
-      if (element.querySelector && element.querySelector('img')) continue;
-      const title = state.cleanBookTitle(element.textContent || '');
-      if (title && title.length > 1 && title.toLowerCase() !== id.toLowerCase() && !/^[\W_\d]+$/.test(title) && !/(?:Ã.|Â.|â.|ð.){2,}/u.test(title) && !/^[A-Za-z0-9+/_=-]{24,}$/.test(title)) return title;
+    for (const node of card.querySelectorAll(`${TITLE_LINK},h1,h2,h3,[class*="title"]`)) {
+      if (node.querySelector('img')) continue;
+      const title = state.cleanBookTitle(node.textContent);
+      if (title.length > 1 && title.toLowerCase() !== id.toLowerCase() && !/^[\W_\d]+$/.test(title)
+        && !/(?:Ã.|Â.|â.|ð.){2,}/u.test(title) && !/^[A-Za-z0-9+/_=-]{24,}$/.test(title)) return title;
     }
     return '';
   }
 
   function coverFor(card) {
-    if (!card || !card.querySelectorAll) return '';
-    const candidates = card.querySelectorAll('img,[style*="background"],[data-src],[data-original],[data-lazy-src]');
-    for (const element of candidates) {
-      const value =
-        element.currentSrc ||
-        element.getAttribute('src') ||
-        element.getAttribute('data-src') ||
-        element.getAttribute('data-original') ||
-        element.getAttribute('data-lazy-src') ||
-        element.getAttribute('srcset') ||
-        element.getAttribute('style')?.match(/url\(["']?([^)"']+)/i)?.[1] ||
-        '';
-      if (value) return value.startsWith('//') ? `https:${value}` : value;
+    for (const node of card.querySelectorAll('img,[style*="background"],[data-src],[data-original],[data-lazy-src]')) {
+      const url = node.currentSrc || node.getAttribute('src') || node.getAttribute('data-src')
+        || node.getAttribute('data-original') || node.getAttribute('data-lazy-src') || node.getAttribute('srcset')
+        || node.getAttribute('style')?.match(/url\(["']?([^)"']+)/i)?.[1];
+      if (url) return url.startsWith('//') ? `https:${url}` : url;
     }
-    return '';
+    return null;
   }
 
-  function detailMetadata(id) {
-    const heading = document.querySelector('h1, h2, [class*="book-name"], [class*="book-title"]');
-    const title = titleFor(heading?.parentElement || document.body, id) || state.cleanBookTitle(heading?.textContent || '');
-    const cover = coverFor(document.querySelector('.det-info') || document.body);
-    return { title, cover };
+  function paintSplit(entry, readLater) {
+    if (!entry.split) return;
+    const { item, check } = entry.split;
+    const checked = String(readLater);
+    if (item.getAttribute('aria-checked') === checked) return;
+    item.setAttribute('aria-checked', checked);
+    if (readLater) check.removeAttribute('hidden');
+    else check.setAttribute('hidden', '');
   }
 
-
-  function coverHost(card) {
-    const links = card ? card.querySelectorAll('a[href*="/book/"]') : [];
-    for (const link of links) {
-      if (link.querySelector && link.querySelector('img')) return link;
+  function paint(entry) {
+    const book = books[entry.id];
+    const mark = book?.mark || null;
+    const followed = !!book?.followed;
+    const readLater = !!book?.readLater;
+    const authorBlocked = !!entry.author && blockedAuthors.some((author) => author.id === entry.author.id);
+    if (entry.mark === mark && entry.followed === followed && entry.readLater === readLater && entry.authorBlocked === authorBlocked) return;
+    if (entry.card && (!!entry.mark || !!entry.readLater) !== (!!mark || readLater)) {
+      if (mark || readLater) entry.bar.dataset.marked = '';
+      else delete entry.bar.dataset.marked;
     }
-    const image = card && card.querySelector('a[href*="/book/"] img');
-    return image ? image.parentElement : card;
+    entry.mark = mark;
+    entry.followed = followed;
+    entry.readLater = readLater;
+    entry.authorBlocked = authorBlocked;
+    for (const button of entry.buttons) {
+      const { action, mark: buttonMark } = button.dataset;
+      const press = String(action === 'readLater' ? readLater : action === 'follow' ? followed : action === 'blockAuthor' ? authorBlocked : buttonMark === mark);
+      if (button.getAttribute('aria-pressed') !== press) button.setAttribute('aria-pressed', press);
+    }
+    paintSplit(entry, readLater);
   }
 
-  function paintBar(bar, id) {
-    const current = books[id] || null;
-    const mark = current && current.mark;
-    bar.dataset.id = id;
-    bar.classList.toggle('is-marked', !!mark);
-    bar.querySelectorAll('button[data-mark]').forEach((button) => {
-      button.classList.toggle('is-active', button.dataset.mark === mark);
-      button.setAttribute('aria-pressed', button.dataset.mark === mark ? 'true' : 'false');
+  function mountSplit() {
+    const entry = detail;
+    const native = entry.bookPage
+      ? document.querySelector('.det-info')?.querySelector(ADD) || document.querySelector('a.g_bt_add_lib')
+      : document.querySelector('.cha-header')?.querySelector(ADD);
+    if (entry.split) {
+      if (entry.split.native === native && native.nextElementSibling === entry.split.root) return;
+      entry.split.remove();
+      entry.split = null;
+    }
+    if (!native) return;
+
+    const root = document.createElement('span');
+    root.className = 'ss-add-options';
+    const trigger = kitButton('Library options', { iconName: 'chevron', variant: 'primary', iconOnly: true });
+    trigger.classList.add('ss-add-trigger');
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    const menu = document.createElement('span');
+    menu.id = 'storyshelf-add-menu';
+    menu.className = 'ss-add-menu ss-surface';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Library options');
+    menu.setAttribute('hidden', '');
+    trigger.setAttribute('aria-controls', menu.id);
+    // The top layer lets the menu escape the site header's stacking context.
+    const topLayer = typeof menu.showPopover === 'function' && globalThis.CSS?.supports('position-area: block-end');
+    if (topLayer) menu.setAttribute('popover', 'manual');
+
+    const item = kitButton('Read later', { iconName: 'bookmark', variant: 'ghost' });
+    item.setAttribute('role', 'menuitemcheckbox');
+    item.dataset.action = 'readLater';
+    item.addEventListener('click', () => applyAction(item, entry));
+    const check = document.createElement('span');
+    check.className = 'ss-read-later-check';
+    check.appendChild(icon('check'));
+    item.appendChild(check);
+    const library = kitButton('Open StoryShelf library', { iconName: 'book', variant: 'ghost' });
+    library.setAttribute('role', 'menuitem');
+    item.tabIndex = library.tabIndex = -1;
+    menu.append(item, library);
+
+    function dismissOutside(event) {
+      if (event.target.closest?.('.ss-add-options') !== root) close();
+    }
+
+    function dismissOnEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    }
+
+    function close(returnFocus = false) {
+      if (menu.hasAttribute('hidden')) return;
+      document.removeEventListener('click', dismissOutside, true);
+      document.removeEventListener('focusin', dismissOutside);
+      document.removeEventListener('keydown', dismissOnEscape, true);
+      if (topLayer) menu.hidePopover();
+      menu.setAttribute('hidden', '');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (returnFocus) trigger.focus();
+    }
+
+    function open(focus) {
+      if (menu.hasAttribute('hidden')) {
+        menu.removeAttribute('hidden');
+        if (topLayer) menu.showPopover();
+        trigger.setAttribute('aria-expanded', 'true');
+        document.addEventListener('click', dismissOutside, true);
+        document.addEventListener('focusin', dismissOutside);
+        document.addEventListener('keydown', dismissOnEscape, true);
+      }
+      focus?.focus();
+    }
+
+    trigger.addEventListener('click', (event) => {
+      if (menu.hasAttribute('hidden')) open(event.detail ? null : item);
+      else close(true);
     });
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      open(event.key === 'ArrowDown' ? item : library);
+    });
+    menu.addEventListener('keydown', (event) => {
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? item : event.key === 'End' || event.target.closest('button') === item ? library : item;
+      next.focus();
+    });
+    library.addEventListener('click', () => {
+      close(true);
+      globalThis.StoryShelfLibrary.open();
+    });
+    root.append(trigger, menu);
+    native.parentElement.insertBefore(root, native.nextSibling || native.nextElementSibling);
+    entry.split = { native, root, item, check, remove() { close(); root.remove(); } };
+    paintSplit(entry, entry.readLater);
   }
 
-  function positionHost(host) {
-    if (!host || !host.style || !host.dataset || host.dataset.webnovelMarkPositionSet === 'true') return;
-    let position = '';
-    if (typeof globalThis.getComputedStyle === 'function') {
-      try { position = globalThis.getComputedStyle(host).position || ''; } catch {}
+  function mount(bar, { id, card, comic, bookPage }) {
+    const entry = { bar, id, card, comic, bookPage, buttons: [] };
+    const actions = card ? ACTIONS : [...ACTIONS, ['follow', 'Follow']];
+    if (bookPage) {
+      const root = document.querySelector('.det-info') || document.body;
+      const link = authorLink(root);
+      const authorId = /\/profile\/([^/?#]+)/.exec(link?.getAttribute('href'))?.[1];
+      if (authorId && link.textContent.trim()) {
+        entry.author = { id: authorId, name: link.textContent.trim() };
+        entry.byline = link.closest('address');
+        actions.push(['blockAuthor', 'Block author']);
+      }
     }
-    if (position && position !== 'static') return;
-    host.dataset.webnovelMarkPreviousPosition = host.style.position || '';
-    host.style.position = 'relative';
-    host.dataset.webnovelMarkPositionSet = 'true';
-  }
-
-  function ensureBar(card, id) {
-    const cover = coverHost(card);
-    const host = cover && cover.parentElement && idsIn(cover.parentElement).size === 1
-      ? cover.parentElement
-      : card;
-    if (!host) return;
-    positionHost(host);
-    host.classList.add('webnovel-extension-mark-host');
-    let bar = host.querySelector(':scope > .webnovel-extension-mark-bar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.className = 'webnovel-extension-mark-bar';
-      MARKS.forEach(([mark, icon, label]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.mark = mark;
-        button.title = label;
-        button.setAttribute('aria-label', label);
-        button.textContent = icon;
-        bar.appendChild(button);
+    for (const [action, label] of actions) {
+      const button = kitButton(label, {
+        iconName: action === 'readLater' ? 'bookmark' : action,
+        variant: card ? 'ghost' : action === 'block' || action === 'blockAuthor' ? 'danger' : undefined,
+        iconOnly: !!card || action === 'readLater',
+        pressed: false,
       });
-      host.appendChild(bar);
+      if (card && action === 'block') button.classList.add('ss-btn--danger');
+      if (action === 'follow' || action === 'blockAuthor' || action === 'readLater') button.dataset.action = action;
+      else button.dataset.mark = action;
+      buttons.set(button, entry);
+      entry.buttons.push(button);
+      if (action === 'blockAuthor' && entry.byline) {
+        const cluster = document.createElement('div');
+        cluster.className = 'ss-book-byline';
+        entry.bylineHome = entry.byline.parentElement;
+        entry.bylineNext = entry.byline.nextElementSibling;
+        cluster.append(entry.byline, button);
+        bar.appendChild(cluster);
+        entry.bylineCluster = cluster;
+      } else bar.appendChild(button);
     }
-    paintBar(bar, id);
+    paint(entry);
+    return entry;
   }
 
-  function renderCards() {
-    if (!active || !runtime || !['list', 'book', 'chapter'].includes(runtime.route.kind)) return;
-    if (runtime.route.kind === 'list') {
-      const seen = new Set();
-      document.querySelectorAll('a[href*="/book/"]').forEach((link) => {
-        const card = cardFor(link);
-        if (!card || seen.has(card)) return;
-        seen.add(card);
-        const id = bookIdFromHref(link.getAttribute('href'));
-        if (id) ensureBar(card, id);
+  function unmount(entry) {
+    if (entry.card) {
+      entry.bar.remove();
+      delete entry.card.dataset.ssMarkHost;
+    } else {
+      entry.split?.remove();
+      if (entry.bylineCluster) {
+        entry.bylineHome.insertBefore(entry.byline, entry.bylineNext?.parentElement === entry.bylineHome ? entry.bylineNext : null);
+        entry.bylineCluster.remove();
+      }
+      entry.buttons.forEach((button) => button.remove());
+      if (!entry.bar.children.length) entry.bar.remove();
+    }
+  }
+
+  function renderCards(_rows, added, removed) {
+    for (const row of removed) {
+      unmount(bars.get(row));
+      bars.delete(row);
+    }
+    for (const row of added) {
+      const { card } = row;
+      const bar = document.createElement('div');
+      bar.className = 'ss-card-marks ss-surface';
+      card.dataset.ssMarkHost = '';
+      card.appendChild(bar);
+      bars.set(row, mount(bar, row));
+    }
+  }
+
+  async function reloadBooks() {
+    const token = ++bookRequest;
+    const next = await storage.getBooks();
+    if (token !== bookRequest) return;
+    books = next;
+    if (detail) paint(detail);
+    for (const entry of bars.values()) paint(entry);
+  }
+
+  async function applyAction(button, entry) {
+    const { id, card } = entry;
+    if (button.dataset.action === 'blockAuthor') {
+      authorWrite = authorWrite.then(async () => {
+        const current = (await storage.getSettings()).blockedAuthors;
+        const next = current.filter((author) => author.id !== entry.author.id);
+        if (next.length === current.length) next.push(entry.author);
+        await storage.updateSettings({ blockedAuthors: next });
       });
-    }
-    renderBookActions();
-  }
-
-  function renderBookActions() {
-    if (!runtime || !['book', 'chapter'].includes(runtime.route.kind)) return;
-    const links = [...document.querySelectorAll('a[href*="/book/"]')];
-    const id = state.canonicalBookId(runtime.route.rawBookId)
-      || links.map((link) => bookIdFromHref(link.getAttribute('href'))).find(Boolean);
-    if (!id) return;
-    let actions = document.querySelector('.webnovel-extension-book-actions');
-    if (!actions) {
-      actions = document.createElement('div');
-      actions.className = 'webnovel-extension-book-actions';
-      const heading = document.querySelector('h1, h2, [class*="book-name"], [class*="book-title"]');
-      (heading && heading.parentElement ? heading.parentElement : document.body).prepend(actions);
-    }
-    actions.dataset.id = id;
-    actions.replaceChildren();
-    MARKS.forEach(([mark, icon, label]) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.mark = mark;
-      button.textContent = `${icon} ${label}`;
-      actions.appendChild(button);
-    });
-    const follow = document.createElement('button');
-    follow.type = 'button';
-    follow.className = 'webnovel-extension-book-follow';
-    follow.dataset.action = 'follow';
-    follow.textContent = books[id]?.followed ? 'Following' : 'Follow';
-    follow.classList.toggle('is-active', !!books[id]?.followed);
-    follow.setAttribute('aria-pressed', books[id]?.followed ? 'true' : 'false');
-    actions.appendChild(follow);
-
-    paintBar(actions, id);
-  }
-
-  async function loadBooks() {
-    books = await storage.getBooks();
-    if (active) renderCards();
-
-  }
-  async function toggleMark(id, button) {
-    const token = ++renderToken;
-    const owner = button.closest('.webnovel-extension-mark-bar, .webnovel-extension-book-actions');
-    const selector = layout && layout.cardSelectors.join(',');
-    let card = selector && owner && owner.closest(selector);
-    if (!card) {
-      card = owner && owner.parentElement;
-      if (card && card.tagName === 'A') card = cardFor(card) || card;
-      for (let depth = 0; card && card !== document.body && depth < 8; depth += 1) {
-        if (idsIn(card).size === 1) break;
-        card = card.parentElement;
-      }
-    }
-    card = card || document.body;
-    const next = await storage.updateBook(id, (book) => {
-      const marked = state.applyMark(book, button.dataset.mark);
-      if (marked) {
-        if (!marked.title) marked.title = titleFor(card, id);
-        if (!marked.cover) marked.cover = coverFor(card) || null;
-      }
-      return marked;
-    });
-    if (token !== renderToken) return;
-    books = await storage.getBooks();
-    renderCards();
-    document.dispatchEvent(new CustomEvent('webnovel-extension-books-changed'));
-    if (next) button.focus();
-  }
-
-  async function toggleFollow(id, button) {
-    const token = ++renderToken;
-    const metadata = detailMetadata(id);
-    const next = await storage.updateBook(id, (book) => {
-      const following = !book.followed;
-      const updated = {
-        ...book,
-        followed: following,
-        title: book.title || metadata.title,
-        cover: book.cover || metadata.cover || null,
-        freshChapters: following ? book.freshChapters : 0,
-        updatedAt: Date.now(),
-      };
-      return state.isWanted(updated) ? updated : null;
-    });
-    if (token !== renderToken) return;
-    books = await storage.getBooks();
-    renderCards();
-    document.dispatchEvent(new CustomEvent('webnovel-extension-books-changed'));
-    if (next) button.focus();
-  }
-
-
-  function onClick(event) {
-    const button = event.target.closest && event.target.closest('.webnovel-extension-mark-bar button, .webnovel-extension-book-actions button');
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const owner = button.closest('.webnovel-extension-mark-bar, .webnovel-extension-book-actions');
-    const id = owner && state.canonicalBookId(owner.dataset.id);
-    if (!id) return;
-    if (button.dataset.action === 'follow') toggleFollow(id, button);
-    else if (button.dataset.mark) toggleMark(id, button);
-  }
-
-  function stop() {
-    active = false;
-    layout = null;
-    if (domObserver) domObserver.disconnect();
-    domObserver = null;
-    renderScheduled = false;
-    document.querySelectorAll('.webnovel-extension-mark-bar, .webnovel-extension-book-actions').forEach((element) => element.remove());
-    document.querySelectorAll('.webnovel-extension-mark-host').forEach((element) => {
-      if (element.dataset.webnovelMarkPositionSet === 'true') {
-        element.style.position = element.dataset.webnovelMarkPreviousPosition || '';
-        delete element.dataset.webnovelMarkPositionSet;
-        delete element.dataset.webnovelMarkPreviousPosition;
-      }
-      element.classList.remove('webnovel-extension-mark-host');
-    });
-  }
-
-  function handleRuntime(nextRuntime) {
-    const nextLayout = nextRuntime && nextRuntime.route
-      ? pageLayouts.forRoute(nextRuntime.route)
-      : null;
-    const isDetail = nextRuntime && ['book', 'chapter'].includes(nextRuntime.route.kind);
-    if (!nextRuntime || (!nextLayout && !isDetail)) {
-      stop();
       return;
     }
-    runtime = nextRuntime;
-    layout = nextLayout;
-    active = true;
-    injectStyle();
-    watchDom();
-    loadBooks();
-    renderCards();
+    const { action } = button.dataset;
+    const coverRoot = card || (entry.bookPage ? document.querySelector('.det-info') || document.body : null);
+    await storage.updateBook(id, (book) => {
+      let next;
+      if (action === 'readLater') next = { ...book, readLater: !book.readLater, updatedAt: Date.now() };
+      else if (action === 'follow') next = { ...book, followed: !book.followed, freshChapters: book.followed ? 0 : book.freshChapters, updatedAt: Date.now() };
+      else next = state.applyMark(book, button.dataset.mark);
+      if (!state.isWanted(next)) return null;
+      if (!next.title) {
+        if (card) next.title = titleFor(card, id);
+        else if (entry.bookPage) next.title = state.cleanBookTitle(detailHeading()?.textContent);
+        else for (const link of document.querySelectorAll(TITLE_LINK)) {
+          if (linkId(link) !== id || link.querySelector('img')) continue;
+          next.title = state.cleanBookTitle(link.textContent);
+          if (next.title) break;
+        }
+      }
+      if (entry.comic && !next.comicPath) {
+        const href = card.querySelector('a[href*="/comic/"]')?.getAttribute('href');
+        const url = href && URL.canParse(href, location.href) && new URL(href, location.href);
+        if (url?.origin === location.origin && url.pathname.startsWith('/comic/')) next.comicPath = url.pathname;
+      }
+      if (coverRoot) next.cover ||= coverFor(coverRoot);
+      const author = entry.author?.name || (coverRoot && authorLink(coverRoot)?.textContent.trim());
+      if (author && !next.author) next.author = author;
+      return next;
+    });
+    document.dispatchEvent(new CustomEvent('webnovel-extension-books-changed'));
   }
 
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('button');
+    const entry = button && buttons.get(button);
+    if (!entry) return;
+    event.preventDefault();
+    event.stopPropagation();
+    applyAction(button, entry);
+  }, true);
 
-  document.addEventListener('click', onClick, true);
   document.addEventListener('webnovel-extension-books-changed', () => {
-    if (active) loadBooks();
+    if (unwatch || detail) reloadBooks();
   });
-  globalThis.WebnovelExtensionOnRuntime(handleRuntime);
+
+  globalThis.WebnovelExtensionOnRuntime((runtime) => {
+    const route = runtime?.route;
+    const nextPage = route?.kind === 'list' ? route.page : null;
+    const id = ['book', 'chapter'].includes(route?.kind) ? state.canonicalBookId(route.rawBookId) : null;
+    blockedAuthors = runtime?.settings.blockedAuthors || [];
+    const bookPage = route?.kind === 'book';
+    if (nextPage === page && (detail?.id || null) === id && (!detail || (detail.bar.isConnected && detail.bookPage === bookPage))) {
+      if (detail) paint(detail);
+      return;
+    }
+    page = nextPage;
+    unwatch?.();
+    stopWatchingAdd?.();
+    unwatch = stopWatchingAdd = null;
+    for (const entry of bars.values()) unmount(entry);
+    bars.clear();
+    if (detail) unmount(detail);
+    detail = null;
+    if (!page && !id) {
+      bookRequest++;
+      books = {};
+      document.getElementById(STYLE_ID)?.remove();
+      return;
+    }
+    addStyle();
+    if (page) unwatch = watchCards(page, renderCards);
+    else {
+      detail = mount(detailRow(), { id, bookPage });
+      mountSplit();
+      stopWatchingAdd = globalThis.WebnovelExtensionOnDomChange(mountSplit);
+    }
+    reloadBooks();
+  });
 })();

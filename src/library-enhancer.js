@@ -1,567 +1,405 @@
 (() => {
   'use strict';
 
-  if (typeof globalThis.WebnovelExtensionOnRuntime !== 'function') return;
-
+  if (!globalThis.WebnovelExtensionOnRuntime) return;
   const storage = globalThis.WebnovelExtensionStorage;
-  const bookState = globalThis.WebnovelBookState;
-  const STYLE_ID = 'webnovel-extension-native-library-style';
-  const ROOT_CLASS = 'webnovel-extension-native-library-tools';
-  const CARD_SELECTOR = 'ul.lib-books > li';
-  const state = { query: '', filter: 'all', sort: 'recent' };
-  const order = new WeakMap();
-  const enhancedCards = new Set();
-  let libraryBooks = {};
-  let booksLoaded = false;
-  let booksPromise = null;
+  const { readLibraryCard, upsert } = globalThis.WebnovelExtensionLibrarySync;
+  const STYLE_ID = 'storyshelf-native-library';
+  const NATIVE = 'ss-native-library-';
+  const { button, icon } = globalThis.StoryShelfUI;
+  const BOOK_LINK = 'a[href*="/book/"]';
+  const FILTERS = [['all', 'All'], ['progress', 'In progress'], ['finished', 'Up to date'], ['liked', 'Liked'], ['later', 'Read later']];
+  const counts = { progress: 0, finished: 0, liked: 0, later: 0 };
+  const SORTS = [['library', 'Library order'], ['title', 'Title A–Z'], ['progress', 'Progress %'], ['left', 'Chapters left'], ['new', 'New chapters first']];
+  const byTitle = (a, b) => a.title.localeCompare(b.title);
+  const compare = {
+    library: (a, b) => a.order - b.order,
+    title: byTitle,
+    progress: (a, b) => b.percent - a.percent,
+    left: (a, b) => a.left === b.left ? 0 : a.left - b.left,
+    new: (a, b) => b.fresh - a.fresh,
+  };
+  const cache = new WeakMap();
+  // Read-later books that are not in the WebNovel library get StoryShelf-made cards, shown only under Read later.
+  const extras = new Map();
+  let records = [];
+  let books = {};
+  let unsubscribe, entry, list, tools;
   let nextOrder = 0;
-  let active = false;
-  let root = null;
-  let observer = null;
-  let scheduled = false;
-  let mutating = false;
+  let visible = 0;
+  let query = '', filter = 'all', sort = 'library';
 
-  function normalize(value) {
-    return String(value || '').replace(/\s+/g, ' ').trim();
+  function add(parent, tag, name, text) {
+    const node = document.createElement(tag);
+    if (name) node.className = name;
+    if (text) node.textContent = text;
+    if (tag === 'button') node.type = 'button';
+    return parent.appendChild(node);
   }
 
-  function count(value) {
-    const number = Number(String(value || '').replace(/,/g, ''));
-    return Number.isFinite(number) ? number : null;
-  }
-  function bookIdFromLink(link) {
-    const match = String(link?.getAttribute('href') || '').match(/\/book\/([^/?#]+)/i);
-    if (!match) return null;
-    return bookState?.canonicalBookId ? bookState.canonicalBookId(match[1]) : match[1];
+  function setText(node, text) {
+    if (node.textContent !== text) node.textContent = text;
   }
 
-  function loadBooks() {
-    if (!storage || typeof storage.getBooks !== 'function' || booksLoaded || booksPromise) return;
-    booksPromise = storage.getBooks().then((books) => {
-      libraryBooks = books || {};
-      booksLoaded = true;
-      booksPromise = null;
-      if (active) render();
-    }).catch(() => {
-      booksLoaded = true;
-      booksPromise = null;
-    });
-  }
-
-
-  function cardRecords(list) {
-    return [...list.children]
-      .filter((card) => card.matches && card.matches(CARD_SELECTOR))
-      .map((card) => {
-        if (!order.has(card)) order.set(card, nextOrder++);
-        const link = card.querySelector('a[href*="/book/"]');
-        const id = bookIdFromLink(link);
-        const title = normalize(card.querySelector('h3')?.textContent || link?.getAttribute('title'));
-        const progressText = normalize(card.querySelector('strong')?.textContent);
-        const match = progressText.match(/(\d[\d,]*)\s*\/\s*(\d[\d,]*)/);
-        const chapter = match ? count(match[1]) : null;
-        const total = match ? count(match[2]) : null;
-        const percent = chapter != null && total > 0 ? Math.min(100, (chapter / total) * 100) : 0;
-        return { card, id, book: id ? libraryBooks[id] : null, link, title, chapter, total, percent, originalOrder: order.get(card) };
-      });
-  }
-
-  function addControl(parent, tag, text, className) {
-    const element = document.createElement(tag);
-    element.className = className;
-    if (text) element.textContent = text;
-    parent.appendChild(element);
-    return element;
-  }
-
-  function ensureStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
-      html[data-webnovel-tagfilter="library"] {
-        width: 100% !important;
-        min-width: 0 !important;
-      }
-      html[data-webnovel-tagfilter="library"] body,
-      html[data-webnovel-tagfilter="library"] .page,
-      html[data-webnovel-tagfilter="library"] .footer_auto {
-        width: 100% !important;
-        min-width: 0 !important;
-      }
-      html[data-webnovel-tagfilter="library"] .g_sub_hd .g_wrap,
-      html[data-webnovel-tagfilter="library"] .j_lib_books.lib-books-wrap {
-        width: min(100% - 32px, 980px) !important;
-        max-width: 980px !important;
-        box-sizing: border-box !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books {
-        display: grid !important;
-        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-        gap: 32px 20px !important;
-        width: 100% !important;
-        max-width: 980px !important;
-        box-sizing: border-box !important;
-        margin: 0 auto !important;
-        padding: 0 20px !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books > li.g_col {
-        display: block !important;
-        float: none !important;
-        width: auto !important;
-        margin: 0 !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books > li[hidden] {
-        display: none !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .m-book > a.c_000 {
-        height: auto !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .m-book .g_thumb {
-        display: block !important;
-        width: 100% !important;
-        height: auto !important;
-        aspect-ratio: 150 / 199 !important;
-        margin-bottom: 10px !important;
-        overflow: hidden !important;
-        border-radius: 8px !important;
-        background: #f1f2f6 !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .m-book .g_thumb img {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: cover !important;
-      }
-      .${ROOT_CLASS} {
-        width: min(100% - 32px, 940px);
-        box-sizing: border-box;
-        margin: 0 auto 28px;
-        padding: 16px 20px;
-        border: 1px solid #e1e4ee;
-        border-radius: 12px;
-        background: #fff;
-        color: #121217;
-        box-shadow: 0 8px 24px rgb(41 55 102 / 8%);
-        font: 14px/1.4 Archivo, system-ui, sans-serif;
-      }
-      .${ROOT_CLASS} * { box-sizing: border-box; }
-      .${ROOT_CLASS}-header,
-      .${ROOT_CLASS}-controls,
-      .${ROOT_CLASS}-filters,
-      .${ROOT_CLASS}-header-actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      .${ROOT_CLASS}-header { justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-      .${ROOT_CLASS}-header-actions { justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-      .${ROOT_CLASS}-eyebrow {
-        margin: 0 0 3px;
-        color: #66708a;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: .12em;
-        text-transform: uppercase;
-      }
-      .${ROOT_CLASS}-summary { margin: 0; font-size: 18px; font-weight: 700; }
-      .${ROOT_CLASS}-clear,
-      .${ROOT_CLASS}-check,
-      .${ROOT_CLASS}-filter,
-      .${ROOT_CLASS}-sort,
-      .${ROOT_CLASS}-search {
-        border: 1px solid #d8dce7;
-        border-radius: 8px;
-        background: #fff;
-        color: #202332;
-        font: inherit;
-      }
-      .${ROOT_CLASS}-clear,
-      .${ROOT_CLASS}-check,
-      .${ROOT_CLASS}-filter { cursor: pointer; }
-      .${ROOT_CLASS}-clear { padding: 7px 10px; color: #3d56b8; }
-      .${ROOT_CLASS}-check { padding: 7px 10px; color: #3d56b8; }
-      .${ROOT_CLASS}-check:disabled { cursor: wait; opacity: .65; }
-      .${ROOT_CLASS}-controls { margin-top: 14px; align-items: stretch; }
-      .${ROOT_CLASS}-search-label,
-      .${ROOT_CLASS}-sort-label { display: grid; gap: 5px; flex: 1 1 220px; color: #66708a; font-size: 12px; font-weight: 600; }
-      .${ROOT_CLASS}-search,
-      .${ROOT_CLASS}-sort { width: 100%; min-height: 36px; padding: 8px 10px; }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books > li,
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .m-book {
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-has-new {
-        position: relative !important;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-has-new .g_thumb {
-        box-shadow: 0 0 0 2px #4c62cb;
-      }
-      .${ROOT_CLASS}-filters { flex: 0 0 auto; align-items: end; flex-wrap: wrap; }
-      .${ROOT_CLASS}-filter { min-height: 36px; padding: 8px 11px; }
-      .${ROOT_CLASS}-filter.is-active { border-color: #3d56b8; background: #eef1ff; color: #263d9e; }
-      .${ROOT_CLASS}-status { margin: 12px 0 0; color: #66708a; font-size: 12px; }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-meter {
-        height: 4px;
-        margin: 7px 0 5px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: #e8eaf1;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-meter-fill {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: #4e63d2;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-new {
-        display: inline-flex;
-        width: fit-content;
-        margin: 2px 0 6px;
-        padding: 3px 7px;
-        border-radius: 6px;
-        background: #eef1ff;
-        color: #334bb0;
-        font-size: 11px;
-        font-weight: 700;
-        line-height: 1.2;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-continue {
-        display: inline-block;
-        margin-top: 2px;
-        color: #3d56b8;
-        font-size: 12px;
-        font-weight: 600;
-        text-decoration: none;
-      }
-      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books .webnovel-extension-native-continue:hover { text-decoration: underline; }
-      .${ROOT_CLASS}-empty { margin: 16px 0 0; color: #66708a; }
-      @media (max-width: 1100px) {
-        html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-      }
-      @media (max-width: 860px) {
-        html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-        .${ROOT_CLASS}-controls { flex-wrap: wrap; }
-        .${ROOT_CLASS}-filters { flex-basis: 100%; }
-      }
-      @media (max-width: 620px) {
-        html[data-webnovel-tagfilter="library"] .g_sub_hd .g_wrap,
-        html[data-webnovel-tagfilter="library"] .j_lib_books.lib-books-wrap,
-        .${ROOT_CLASS} { width: calc(100% - 24px) !important; }
-        html[data-webnovel-tagfilter="library"] ul.g_row.lib-books {
-          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-          gap: 24px 14px !important;
-          padding: 0 12px !important;
-        }
-        html[data-webnovel-tagfilter="library"] .g_header .g_wrap {
-          width: 100% !important;
-          max-width: none !important;
-          min-width: 0 !important;
-          box-sizing: border-box !important;
-          padding: 0 12px !important;
-        }
-        html[data-webnovel-tagfilter="library"] .g_header .g_wrap > nav {
-          display: none !important;
-        }
-        html[data-webnovel-tagfilter="library"] .g_header .g_wrap > .fr {
-          width: auto !important;
-          min-width: 0 !important;
-          margin-left: auto !important;
-        }
-        html[data-webnovel-tagfilter="library"] .g_footer_main {
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: 24px 16px !important;
-          width: 100% !important;
-          min-width: 0 !important;
-          padding: 28px 20px !important;
-          box-sizing: border-box !important;
-        }
-        html[data-webnovel-tagfilter="library"] .g_footer_main > .g_col {
-          width: auto !important;
-          float: none !important;
-          margin: 0 !important;
-        }
-        html[data-webnovel-tagfilter="library"] .g_footer_main > .g_ft_col_first {
-          grid-column: 1 / -1;
-        }
-        .${ROOT_CLASS} { padding: 14px; }
-        .${ROOT_CLASS}-header { align-items: flex-start; }
-        .${ROOT_CLASS}-header-actions { width: 100%; justify-content: flex-end; }
-        .${ROOT_CLASS}-summary { font-size: 16px; }
-        .${ROOT_CLASS}-controls { display: grid; }
-        .${ROOT_CLASS}-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-        .${ROOT_CLASS}-filter { padding: 8px 5px; font-size: 12px; }
-      }
-      @media (max-width: 430px) {
-        html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      }
-    `;
-    document.documentElement.appendChild(style);
-  }
-
-  function ensureRoot(list) {
-    if (!root || !root.isConnected || root.parentElement !== list.parentElement) {
-      root = document.createElement('section');
-      root.className = ROOT_CLASS;
-      root.setAttribute('aria-label', 'Library tools');
-      list.parentElement.insertBefore(root, list);
-    }
-    if (root.children.length) return;
-
-    const header = addControl(root, 'div', '', `${ROOT_CLASS}-header`);
-    const heading = addControl(header, 'div', '', `${ROOT_CLASS}-heading`);
-    addControl(heading, 'p', 'YOUR READING DESK', `${ROOT_CLASS}-eyebrow`);
-    addControl(heading, 'p', '', `${ROOT_CLASS}-summary`);
-    const headerActions = addControl(header, 'div', '', `${ROOT_CLASS}-header-actions`);
-    const clear = addControl(headerActions, 'button', 'Clear', `${ROOT_CLASS}-clear`);
-    clear.type = 'button';
-    clear.dataset.libraryAction = 'clear';
-    const check = addControl(headerActions, 'button', 'Check for new chapters', `${ROOT_CLASS}-check`);
-    check.type = 'button';
-    check.dataset.libraryAction = 'check-follow';
-
-    const controls = addControl(root, 'div', '', `${ROOT_CLASS}-controls`);
-    const searchLabel = addControl(controls, 'label', '', `${ROOT_CLASS}-search-label`);
-    searchLabel.appendChild(document.createTextNode('Search your library'));
-    const search = addControl(searchLabel, 'input', '', `${ROOT_CLASS}-search`);
+  function buildTools() {
+    const root = document.createElement('section');
+    root.className = `${NATIVE}tools`;
+    root.setAttribute('aria-label', 'Library tools');
+    const row = add(root, 'div', `${NATIVE}row`);
+    const searchBox = add(row, 'div', `${NATIVE}search`);
+    searchBox.appendChild(icon('search'));
+    const search = add(searchBox, 'input', 'ss-input');
     search.type = 'search';
-    search.placeholder = 'Title or series';
-    search.autocomplete = 'off';
+    search.placeholder = 'Search your library';
+    search.setAttribute('aria-label', 'Search your library');
     search.dataset.libraryField = 'query';
-
-    const filters = addControl(controls, 'div', '', `${ROOT_CLASS}-filters`);
-    [['all', 'All'], ['progress', 'In progress'], ['finished', 'Up to date'], ['liked', 'Liked']].forEach(([value, label]) => {
-      const button = addControl(filters, 'button', label, `${ROOT_CLASS}-filter`);
-      button.type = 'button';
-      button.dataset.libraryFilter = value;
+    search.value = query;
+    search.addEventListener('input', () => {
+      query = search.value.replace(/\s+/g, ' ').trim();
+      apply(false);
     });
 
-    const sortLabel = addControl(controls, 'label', '', `${ROOT_CLASS}-sort-label`);
-    sortLabel.appendChild(document.createTextNode('Sort by'));
-    const sort = addControl(sortLabel, 'select', '', `${ROOT_CLASS}-sort`);
-    [['recent', 'Recently read'], ['title', 'Title A–Z'], ['progress', 'Progress']].forEach(([value, label]) => {
-      const option = addControl(sort, 'option', label, '');
-      option.value = value;
+    const filters = add(row, 'div', `${NATIVE}filters`);
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'Filter library');
+    const buttons = FILTERS.map(([value, label]) => {
+      const tab = filters.appendChild(button(label, { size: 'sm', variant: 'ghost', pressed: value === filter }));
+      tab.dataset.libraryFilter = value;
+      tab.addEventListener('click', () => { filter = value; apply(false); });
+      return { tab, value, count: value === 'all' ? null : add(tab, 'span', 'ss-muted ss-num') };
     });
-    sort.dataset.libraryField = 'sort';
-
-    const status = addControl(root, 'p', '', `${ROOT_CLASS}-status`);
-    status.dataset.followStatus = '';
-    root.addEventListener('click', handleClick);
-    root.addEventListener('input', handleInput);
-    root.addEventListener('change', handleInput);
-  }
-
-  function updateRoot(records, visible) {
-    const summary = root.querySelector(`.${ROOT_CLASS}-summary`);
-    const status = root.querySelector(`.${ROOT_CLASS}-status`);
-    const search = root.querySelector('[data-library-field="query"]');
-    const sort = root.querySelector('[data-library-field="sort"]');
-    const inProgress = records.filter((record) => record.chapter != null && record.total > 0 && record.chapter < record.total).length;
-    const finished = records.filter((record) => record.chapter != null && record.total > 0 && record.chapter >= record.total).length;
-    summary.textContent = `${records.length} books · ${inProgress} in progress · ${finished} up to date`;
-    status.textContent = visible.length === records.length ? `Showing all ${records.length} books` : `Showing ${visible.length} of ${records.length} books`;
-    search.value = state.query;
-    root.querySelectorAll('[data-library-filter]').forEach((button) => {
-      button.classList.toggle('is-active', button.dataset.libraryFilter === state.filter);
-      button.setAttribute('aria-pressed', button.dataset.libraryFilter === state.filter ? 'true' : 'false');
+    const picker = add(row, 'select', 'ss-input');
+    picker.setAttribute('aria-label', 'Sort library');
+    picker.dataset.libraryField = 'sort';
+    for (const [value, text] of SORTS) add(picker, 'option', '', text).value = value;
+    picker.value = sort;
+    picker.addEventListener('change', () => {
+      if (picker.value === sort) return;
+      sort = picker.value;
+      apply(true);
     });
-  }
 
-  function enhanceCard(record) {
-    const { card, book, link, chapter, total, percent } = record;
-    if (!link) return;
-    const body = card.querySelector('.m-book') || card;
-    const freshChapters = Number(book?.freshChapters) || 0;
-    card.classList.toggle('webnovel-extension-native-has-new', freshChapters > 0);
-    let badge = body.querySelector('.webnovel-extension-native-new');
-    if (freshChapters > 0) {
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'webnovel-extension-native-new';
-        const title = body.querySelector('.webnovel-extension-native-continue');
-        if (title) title.insertAdjacentElement('beforebegin', badge);
-        else body.appendChild(badge);
+    const count = add(row, 'p', 'ss-muted ss-num');
+    count.setAttribute('role', 'status');
+    const clear = row.appendChild(button('Clear', { variant: 'ghost', size: 'sm' }));
+    clear.dataset.libraryAction = 'clear';
+    clear.addEventListener('click', () => {
+      const resort = sort !== 'library';
+      query = '';
+      if (search.value) search.value = '';
+      filter = 'all';
+      sort = 'library';
+      if (picker.value !== sort) picker.value = sort;
+      apply(resort);
+    });
+    const check = row.appendChild(button('Check for new chapters', { iconName: 'refresh', size: 'sm' }));
+    check.dataset.libraryAction = 'check-follow';
+    check.addEventListener('click', async () => {
+      check.disabled = true;
+      try {
+        await globalThis.WebnovelExtensionFollowRefresh.check();
+      } finally {
+        check.disabled = false;
       }
-      badge.textContent = `${freshChapters} new chapter${freshChapters === 1 ? '' : 's'}`;
+    });
+
+    const status = add(root, 'p', 'ss-muted ss-num');
+    status.dataset.followStatus = '';
+    status.setAttribute('role', 'status');
+    const empty = add(root, 'p', 'ss-muted', 'No books match. Clear filters or try a different search.');
+    empty.hidden = true;
+    list.parentElement.insertBefore(root, list);
+    return { root, count, empty, buttons };
+  }
+
+  function makeRecord(card, { body, link, progress, id, title, chapter, totalChapters, hasUpdate }) {
+    if (totalChapters != null) progress?.classList.add(`${NATIVE}original`);
+    const bottom = add(body, 'div', `${NATIVE}bottom`);
+    const meter = add(bottom, 'div', 'ss-meter');
+    meter.setAttribute('role', 'progressbar');
+    meter.setAttribute('aria-label', 'Reading progress');
+    const fill = add(meter, 'span');
+    const caption = add(bottom, 'p', `${NATIVE}progress ss-muted ss-num`);
+    const next = add(bottom, 'a', `${NATIVE}continue ss-btn ss-btn--sm`, 'Continue reading');
+    let resume = link;
+    for (const anchor of card.querySelectorAll(BOOK_LINK)) {
+      if (!/\/book\/[^/?#]+\/(?:\d+|[^/?#]+_\d+)(?:[/?#]|$)/i.test(anchor.getAttribute('href'))) continue;
+      resume = anchor;
+      break;
+    }
+    next.href = resume.getAttribute('href');
+    next.target = resume.target || '_self';
+    next.rel = resume.rel || 'noopener';
+    return { card, link, id, title, lowerTitle: title.toLocaleLowerCase(), chapter, totalChapters, hasUpdate, progress, bottom, meter, fill,
+      caption, next, showing: false, fresh: 0, order: nextOrder++ };
+  }
+
+  function makeExtra(id, book) {
+    const card = document.createElement('li');
+    card.className = `g_col ${NATIVE}extra`;
+    const body = add(card, 'div', 'm-book');
+    const link = add(body, 'a', 'c_000');
+    link.href = book.comicPath || `/book/${encodeURIComponent(id)}`;
+    const thumb = add(link, 'i', 'g_thumb');
+    if (book.cover) {
+      const image = add(thumb, 'img');
+      image.alt = '';
+      image.src = book.cover;
+    }
+    const title = book.title || 'Untitled';
+    add(link, 'h3', '', title);
+    card.hidden = true;
+    list.appendChild(card);
+    const record = makeRecord(card, { body, link, progress: null, id, title, chapter: null, totalChapters: null, hasUpdate: false });
+    record.extra = true;
+    setText(record.next, book.chapter ? 'Continue reading' : 'Start reading');
+    cache.set(card, record);
+    return record;
+  }
+
+  function syncExtras() {
+    if (!list) return false;
+    const native = new Set();
+    for (const record of records) if (!record.extra) native.add(record.id);
+    let changed = false;
+    for (const [id, record] of extras) {
+      if (books[id]?.readLater && !native.has(id) && record.card.parentElement === list) continue;
+      removeRecord(record);
+      extras.delete(id);
+      changed = true;
+    }
+    if (changed) records = records.filter((record) => !record.extra || extras.get(record.id) === record);
+    for (const [id, book] of Object.entries(books)) {
+      if (!book?.readLater || native.has(id) || extras.has(id)) continue;
+      const record = makeExtra(id, book);
+      extras.set(id, record);
+      records.push(record);
+      changed = true;
+    }
+    return changed;
+  }
+
+  function paintProgress(record, book) {
+    const total = Math.max(record.totalChapters || 0, book?.totalChapters || 0);
+    const chapter = Math.max(0, record.chapter ?? book?.chapter ?? 0);
+    if (chapter === record.shownChapter && total === record.shownTotal) return;
+    record.shownChapter = chapter;
+    record.shownTotal = total;
+    record.left = total ? Math.max(0, total - chapter) : Infinity;
+    record.percent = total ? Math.min(100, chapter / total * 100) : 0;
+    const { meter } = record;
+    setText(record.caption, `Chapter ${chapter}${total ? ` of ${total}` : ''}`);
+    record.fill.style.width = `${record.percent}%`;
+    meter.dataset.done = String(record.left === 0);
+    if (total) {
+      meter.removeAttribute('aria-valuetext');
+      meter.setAttribute('aria-valuemax', total);
+      meter.setAttribute('aria-valuenow', Math.min(chapter, total));
     } else {
-      badge?.remove();
-    }
-
-    let meter = body.querySelector('.webnovel-extension-native-meter');
-    if (!meter) {
-      meter = document.createElement('div');
-      meter.className = 'webnovel-extension-native-meter';
-      meter.setAttribute('role', 'progressbar');
-      const fill = document.createElement('span');
-      fill.className = 'webnovel-extension-native-meter-fill';
-      meter.appendChild(fill);
-      const progress = body.querySelector('strong');
-      if (progress) progress.insertAdjacentElement('afterend', meter);
-      else body.appendChild(meter);
-    }
-    const fill = meter.querySelector('.webnovel-extension-native-meter-fill');
-    fill.style.width = `${percent}%`;
-    if (chapter != null && total > 0) {
-      meter.setAttribute('aria-valuemin', '0');
-      meter.setAttribute('aria-valuemax', String(total));
-      meter.setAttribute('aria-valuenow', String(chapter));
-      meter.setAttribute('aria-label', `Progress: chapter ${chapter} of ${total}`);
-    } else {
-      meter.setAttribute('aria-valuetext', 'Chapter progress unavailable');
-    }
-
-    let continueLink = body.querySelector('.webnovel-extension-native-continue');
-    if (!continueLink) {
-      continueLink = document.createElement('a');
-      continueLink.className = 'webnovel-extension-native-continue';
-      body.appendChild(continueLink);
-    }
-    continueLink.textContent = freshChapters > 0 ? 'Read new chapters' : 'Continue reading';
-    continueLink.href = link.getAttribute('href') || link.href;
-    continueLink.target = link.target || '_self';
-    continueLink.rel = link.rel || 'noopener';
-    enhancedCards.add(card);
-  }
-
-  function apply(list) {
-    const records = cardRecords(list);
-    const filtered = records.filter((record) => {
-      const query = state.query.toLocaleLowerCase();
-      const matchesQuery = !query || record.title.toLocaleLowerCase().includes(query);
-      const matchesFilter = state.filter === 'all'
-        || (state.filter === 'progress' && record.chapter != null && record.total > 0 && record.chapter < record.total)
-        || (state.filter === 'finished' && record.chapter != null && record.total > 0 && record.chapter >= record.total)
-        || (state.filter === 'liked' && record.book?.mark === 'like');
-      return matchesQuery && matchesFilter;
-    });
-    const visibleIds = new Set(filtered.map((record) => record.card));
-    const sorted = [...records].sort((left, right) => {
-      if (state.sort === 'title') return left.title.localeCompare(right.title);
-      if (state.sort === 'progress') return right.percent - left.percent || left.title.localeCompare(right.title);
-      return left.originalOrder - right.originalOrder;
-    });
-
-    mutating = true;
-    sorted.forEach((record) => {
-      record.card.hidden = !visibleIds.has(record.card);
-      enhanceCard(record);
-    });
-    if (sorted.some((record, index) => list.children[index] !== record.card)) list.append(...sorted.map((record) => record.card));
-    mutating = false;
-
-    updateRoot(records, filtered);
-    let empty = root.querySelector(`.${ROOT_CLASS}-empty`);
-    if (!filtered.length) {
-      if (!empty) empty = addControl(root, 'p', 'No books match this view.', `${ROOT_CLASS}-empty`);
-    } else if (empty) {
-      empty.remove();
+      meter.removeAttribute('aria-valuemax');
+      meter.removeAttribute('aria-valuenow');
+      meter.setAttribute('aria-valuetext', `Chapter ${chapter}; total chapters unknown`);
     }
   }
 
-  function render() {
-    if (!active) return;
-    const list = [...document.querySelectorAll('ul.lib-books')].find((candidate) => candidate.querySelector('h3'));
-    if (!list) return;
-    loadBooks();
-    ensureStyles();
-    ensureRoot(list);
-    apply(list);
+  function apply(resort, start = 0) {
+    if (!tools) return;
+    const needle = query.toLocaleLowerCase();
+    for (let i = start; i < records.length; i++) {
+      const record = records[i];
+      const { card, id, lowerTitle, next } = record;
+      const book = books[id];
+      paintProgress(record, book);
+      const { left, extra } = record;
+      const reading = !extra && record.shownChapter > 0 && left > 0;
+      const finished = !extra && left === 0;
+      const liked = !extra && book?.mark === 'like';
+      const later = !!book?.readLater;
+      counts.progress += Number(reading) - Number(record.reading || false);
+      counts.finished += Number(finished) - Number(record.finished || false);
+      counts.liked += Number(liked) - Number(record.liked || false);
+      counts.later += Number(later) - Number(record.later || false);
+      record.reading = reading;
+      record.finished = finished;
+      record.liked = liked;
+      record.later = later;
+      const fresh = book?.freshChapters || Number(record.hasUpdate);
+      if (record.fresh !== fresh) {
+        record.fresh = fresh;
+        if (fresh) {
+          record.badge ??= add(record.bottom, 'span', `${NATIVE}new ss-badge ss-badge--accent`);
+          setText(record.badge, `${fresh} new chapter${fresh === 1 ? '' : 's'}`);
+        } else {
+          record.badge?.remove();
+          record.badge = null;
+        }
+        setText(next, fresh ? 'Read new chapters' : 'Continue reading');
+      }
+      const show = (!needle || lowerTitle.includes(needle)) && (filter === 'later' ? later : !extra && (filter === 'all'
+        || filter === 'progress' && reading || filter === 'finished' && finished || filter === 'liked' && liked));
+      if (card.hidden === show) card.hidden = !show;
+      if (show !== record.showing) {
+        record.showing = show;
+        visible += show ? 1 : -1;
+      }
+    }
+    if (resort) {
+      const primary = compare[sort];
+      records.sort((a, b) => primary(a, b) || (sort !== 'title' && byTitle(a, b)) || a.order - b.order);
+      let next = null;
+      const children = list.children;
+      for (let i = children.length - 1; i >= 0 && !cache.has(children[i]); i--) next = children[i];
+      for (let i = records.length - 1; i >= 0; i--) {
+        const { card } = records[i];
+        let sibling = card.nextElementSibling;
+        while (sibling && sibling !== next && !cache.has(sibling)) sibling = sibling.nextElementSibling;
+        if (sibling !== next) {
+          if (list.moveBefore) list.moveBefore(card, next);
+          else list.insertBefore(card, next);
+        }
+        next = card;
+      }
+    }
+    const total = filter === 'later' ? counts.later : records.length - extras.size;
+    setText(tools.count, `${visible === total ? total : `${visible} of ${total}`} ${total === 1 ? 'book' : 'books'}`);
+    if (tools.empty.hidden !== !!visible) tools.empty.hidden = !!visible;
+    for (const { tab, value, count } of tools.buttons) {
+      const pressed = String(value === filter);
+      if (tab.getAttribute('aria-pressed') !== pressed) tab.setAttribute('aria-pressed', pressed);
+      if (count) setText(count, String(counts[value]));
+    }
   }
 
-  function scheduleRender() {
-    if (!active || scheduled) return;
-    scheduled = true;
-    (globalThis.requestIdleCallback || ((callback) => setTimeout(callback, 0)))(() => {
-      scheduled = false;
-      render();
-    }, { timeout: 1000 });
+  function removeRecord({ card, progress, bottom, showing, reading, finished, liked, later, extra }) {
+    if (showing) visible--;
+    if (reading) counts.progress--;
+    if (finished) counts.finished--;
+    if (liked) counts.liked--;
+    if (later) counts.later--;
+    cache.delete(card);
+    if (extra) return card.remove();
+    if (card.hidden) card.hidden = false;
+    progress?.classList.remove(`${NATIVE}original`);
+    bottom.remove();
   }
-  function handleClick(event) {
-    const filter = event.target.dataset?.libraryFilter
-      ? event.target
-      : (event.target.closest && event.target.closest('[data-library-filter]'));
-    if (filter) {
-      state.filter = filter.dataset.libraryFilter;
-      scheduleRender();
-      return;
-    }
-    const action = event.target.dataset?.libraryAction
-      ? event.target
-      : (event.target.closest && event.target.closest('[data-library-action]'));
-    if (!action) return;
-    if (action.dataset.libraryAction === 'clear') {
-      state.query = '';
-      state.filter = 'all';
-      state.sort = 'recent';
-      scheduleRender();
-      return;
-    }
-    if (action.dataset.libraryAction === 'check-follow') {
-      const refresh = globalThis.WebnovelExtensionFollowRefresh;
-      if (!refresh || typeof refresh.check !== 'function') return;
-      action.disabled = true;
-      action.textContent = 'Checking…';
-      Promise.resolve(refresh.check()).catch(() => {}).finally(() => {
-        action.disabled = false;
-        action.textContent = 'Check for new chapters';
+
+  async function refreshBooks() {
+    const subscription = unsubscribe;
+    const latest = await storage.getBooks();
+    if (!subscription || subscription !== unsubscribe) return;
+    books = latest;
+    syncExtras();
+    apply(true);
+  }
+
+  function scan() {
+    if (!entry?.isConnected) {
+      const heading = [...document.querySelectorAll('h1, h2, [class*="library-title"], [class*="library-header"]')]
+        .find((el) => /library|shelf|books/i.test(el.textContent));
+      entry = button('Open StoryShelf library', { iconName: 'book', size: 'sm' });
+      entry.classList.add(`${NATIVE}entry`);
+      (heading?.parentElement || document.body).appendChild(entry);
+      entry.addEventListener('click', () => {
+        entry.focus();
+        globalThis.StoryShelfLibrary.open();
       });
     }
-  }
-
-  function handleInput(event) {
-    const field = event.target.closest && event.target.closest('[data-library-field]');
-    if (!field) return;
-    if (field.dataset.libraryField === 'query') state.query = normalize(field.value);
-    if (field.dataset.libraryField === 'sort') state.sort = field.value;
-    scheduleRender();
-  }
-
-  function cleanup() {
-    enhancedCards.forEach((card) => {
-      card.hidden = false;
-      card.classList.toggle('webnovel-extension-native-has-new', false);
-      card.querySelector('.webnovel-extension-native-meter')?.remove();
-      card.querySelector('.webnovel-extension-native-new')?.remove();
-      card.querySelector('.webnovel-extension-native-continue')?.remove();
-    });
-    enhancedCards.clear();
-    root?.remove();
-    root = null;
-    document.getElementById(STYLE_ID)?.remove();
-  }
-
-  function stop() {
-    active = false;
-    scheduled = false;
-    observer?.disconnect();
-    observer = null;
-    cleanup();
-  }
-
-  function handleRuntime(runtime) {
-    if (!runtime || runtime.route.kind !== 'library') {
-      stop();
-      return;
+    if (!list?.isConnected) {
+      records.forEach(removeRecord);
+      records = [];
+      extras.clear();
+      tools?.root.remove();
+      tools = null;
+      list = document.querySelector('ul.g_row.lib-books');
+      if (!list) return;
+      tools = buildTools();
     }
-    active = true;
-    scheduleRender();
-    if (!observer && document.body && typeof MutationObserver !== 'undefined') {
-      observer = new MutationObserver(() => { if (!mutating) scheduleRender(); });
-      observer.observe(document.body, { childList: true, subtree: true });
+    let start = 0;
+    for (const record of records) {
+      if (record.card.parentElement === list && record.link.isConnected) records[start++] = record;
+      else removeRecord(record);
     }
+    const removed = start !== records.length;
+    if (removed) records.length = start;
+    let entries;
+    for (const card of list.children) {
+      if (!card.matches('li.g_col') || cache.has(card)) continue;
+      const entry = readLibraryCard(card);
+      if (!entry) continue;
+      const record = makeRecord(card, entry);
+      cache.set(card, record);
+      records.push(record);
+      (entries ??= new Map()).set(entry.id, entry);
+    }
+    if (!entries && !removed) return;
+    const extrasChanged = syncExtras();
+    apply(!!entries || extrasChanged, extrasChanged ? 0 : start);
+    if (entries) upsert(entries);
   }
 
-  document.addEventListener('webnovel-extension-books-changed', () => {
-    if (!active) return;
-    booksLoaded = false;
-    loadBooks();
-    scheduleRender();
+  const css = `
+    html[data-webnovel-tagfilter="library"], html[data-webnovel-tagfilter="library"] :is(body,.page,.footer_auto) { width:100%!important;min-width:0!important }
+    html[data-webnovel-tagfilter="library"] :is(.g_sub_hd .g_wrap,.j_lib_books.lib-books-wrap) { width:min(100% - 32px,980px)!important;max-width:980px!important;box-sizing:border-box!important;margin-inline:auto!important }
+    html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:32px 24px;width:100%!important;max-width:980px!important;box-sizing:border-box!important;margin:0 auto!important;padding:0 16px!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books > li.g_col { position:relative;display:flex!important;flex-direction:column;float:none!important;width:auto!important;margin:0!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books > li[hidden] { display:none!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books :is(li,.m-book) { height:auto!important;min-height:0!important;overflow:visible!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books .m-book > a.c_000 { height:auto!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books h3 { display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25!important;height:2.5em!important;overflow:hidden }
+    html[data-webnovel-tagfilter="library"] ul.lib-books > li._update::before { content:none!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb { display:block!important;width:100%!important;height:auto!important;aspect-ratio:3/4!important;margin-bottom:8px!important;overflow:hidden!important;border-radius:var(--ss-r-md)!important;background:var(--ss-surface-2)!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb img { display:block!important;width:100%!important;height:100%!important;object-fit:cover!important }
+    .${NATIVE}tools { margin:0 16px 24px;color:var(--ss-text);font:13px/1.4 var(--ss-font) }
+    .${NATIVE}row,.${NATIVE}filters { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
+    .${NATIVE}filters { gap:4px;padding:4px;border:1px solid var(--ss-border);border-radius:999px;background:var(--ss-surface-2) }
+    .${NATIVE}search { position:relative;flex:1 1 136px }
+    .${NATIVE}search .ss-icon { position:absolute;inset:8px auto auto 8px;color:var(--ss-text-2);pointer-events:none }
+    .${NATIVE}search > input { width:100%;padding-inline-start:32px }
+    .${NATIVE}filters .ss-btn { gap:4px }
+    .${NATIVE}tools p { margin:0 }
+    .${NATIVE}tools > p:not(:empty):not([hidden]) { margin-top:8px }
+    .${NATIVE}entry { margin:8px 0 8px 12px }
+    ul.lib-books > li > .m-book { flex:1;display:flex;flex-direction:column }
+    .${NATIVE}original { display:none!important }
+    .${NATIVE}bottom { display:grid;justify-items:start;gap:4px;margin-top:auto;padding-top:8px;font:12px/1.4 var(--ss-font) }
+    .${NATIVE}bottom > .ss-meter { width:100% }
+    .${NATIVE}bottom > p { margin:0 }
+    .${NATIVE}continue { text-decoration:none;max-width:100% }
+    .${NATIVE}new { position:absolute;inset:8px auto auto 8px }
+    @media(max-width:1100px) { html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(5,minmax(0,1fr)) } }
+    @media(max-width:860px) { html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+    @media(max-width:620px) {
+      html[data-webnovel-tagfilter="library"] :is(.g_sub_hd .g_wrap,.j_lib_books.lib-books-wrap) { width:calc(100% - 24px)!important }
+      .${NATIVE}tools { margin-inline:8px }
+      html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 12px;padding:0 8px!important }
+      html[data-webnovel-tagfilter="library"] .g_header .g_wrap { width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;padding:0 12px!important }
+      html[data-webnovel-tagfilter="library"] .g_header .g_wrap > nav { display:none!important }
+      html[data-webnovel-tagfilter="library"] .g_header .g_wrap > .fr { width:auto!important;min-width:0!important;margin-left:auto!important }
+      html[data-webnovel-tagfilter="library"] .g_footer_main { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px 16px!important;width:100%!important;min-width:0!important;padding:28px 20px!important;box-sizing:border-box!important }
+      html[data-webnovel-tagfilter="library"] .g_footer_main > .g_col { width:auto!important;float:none!important;margin:0!important }
+      html[data-webnovel-tagfilter="library"] .g_footer_main > .g_ft_col_first { grid-column:1/-1 }
+    }
+    @media(max-width:430px) { html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  `;
+
+  document.addEventListener('webnovel-extension-books-changed', () => { if (unsubscribe) refreshBooks(); });
+  globalThis.WebnovelExtensionOnRuntime((runtime) => {
+    if (runtime?.route.kind === 'library') {
+      if (unsubscribe) return;
+      globalThis.WebnovelExtensionAddStyle(STYLE_ID, css);
+      unsubscribe = globalThis.WebnovelExtensionOnDomChange(scan);
+      scan();
+      refreshBooks();
+    } else if (unsubscribe) {
+      unsubscribe();
+      unsubscribe = null;
+      records.forEach(removeRecord);
+      records = [];
+      extras.clear();
+      tools?.root.remove();
+      entry?.remove();
+      tools = entry = list = null;
+      document.getElementById(STYLE_ID)?.remove();
+    }
   });
-  globalThis.WebnovelExtensionOnRuntime(handleRuntime);
 })();

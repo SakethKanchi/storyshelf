@@ -1,149 +1,49 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { loadSource } = require('./helpers/dom-fixture');
+const { Element, pageFixture } = require('./helpers/dom-fixture');
 
-class Node {
-  constructor(tagName, options = {}) {
-    this.tagName = tagName.toUpperCase();
-    this.className = options.className || '';
-    this._textContent = '';
-    this.textContentWrites = 0;
-    Object.defineProperty(this, 'textContent', {
-      get: () => this._textContent,
-      set: (value) => {
-        this.textContentWrites += 1;
-        this._textContent = String(value);
-      },
-    });
-    this.textContent = options.text || '';
-    this.textContentWrites = 0;
-    this.attributes = { ...(options.attributes || {}) };
-    this.children = [];
-    this.parentElement = null;
-    this.dataset = {};
-    this.style = {};
-    this.width = 280;
-    this.height = 180;
-  }
-
-
-  appendChild(child) {
-    child.parentElement = this;
-    this.children.push(child);
-    return child;
-  }
-
-  prepend(child) {
-    child.parentElement = this;
-    this.children.unshift(child);
-    return child;
-  }
-
-  remove() {
-    if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
-  }
-
-  getAttribute(name) { return this.attributes[name] ?? null; }
-
-  matches(selector) {
-    const simple = selector.trim();
-    if (simple === '.g_col') return this.className.split(/\s+/).includes('g_col');
-    if (simple === 'a[href*="/book/"]') return this.tagName === 'A' && (this.getAttribute('href') || '').includes('/book/');
-    if (simple === 'h1' || simple === 'h2' || simple === 'h3') return this.tagName === simple.toUpperCase();
-    if (simple.includes('[class*="title"]')) return this.className.includes('title');
-    if (simple === '.webnovel-extension-card-progress') return this.className === simple.slice(1);
-    return false;
-  }
-
-  querySelectorAll(selector) {
-    const selectors = selector.split(',').map((part) => part.trim());
-    const result = [];
-    const visit = (node) => {
-      if (selectors.some((part) => node.matches(part))) result.push(node);
-      node.children.forEach(visit);
-    };
-    this.children.forEach(visit);
-    return result;
-  }
-
-  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-
-  closest(selector) {
-    let node = this;
-    while (node) {
-      if (node.matches(selector)) return node;
-      node = node.parentElement;
-    }
-    return null;
-  }
-
-  getBoundingClientRect() { return { width: this.width, height: this.height }; }
+function card(body, id) {
+  const article = body.appendChild(new Element('article', { className: 'g_col' }));
+  article.appendChild(new Element('a', { attributes: { href: `/book/story_${id}` } }));
+  article.appendChild(new Element('h3', { text: 'Saved story' }));
+  return article;
 }
 
-function loadList() {
-  const html = new Node('html');
-  const body = new Node('body');
-  html.appendChild(body);
-  const card = new Node('article', { className: 'g_col' });
-  const link = new Node('a', { attributes: { href: '/book/123456' } });
-  const title = new Node('h3', { text: 'Saved story' });
-  card.appendChild(link);
-  card.appendChild(title);
-  body.appendChild(card);
-  const style = new Node('style');
-  let observer = null;
-  class FakeMutationObserver {
-    constructor(callback) {
-      this.callback = callback;
-      observer = this;
-    }
-    observe() {}
-    disconnect() {}
-  }
-  const document = {
-    body,
-    documentElement: html,
-    createElement(tagName) { return new Node(tagName); },
-    getElementById(id) { return id === 'webnovel-extension-progress-style' ? style : null; },
-    querySelector(selector) { return body.querySelector(selector); },
-    querySelectorAll(selector) { return body.querySelectorAll(selector); },
-    addEventListener() {},
-    dispatchEvent() {},
-  };
-  const context = {
-    document,
-    MutationObserver: FakeMutationObserver,
-    WebnovelBookState: {
-      canonicalBookId(value) { return String(value).replace(/^.*\//, ''); },
-      cleanBookTitle(value) { return String(value || '').trim(); },
-    },
-    WebnovelExtensionPageLayouts: { forRoute() { return { cardSelectors: ['.g_col'] }; } },
-    WebnovelExtensionStorage: { async getBooks() { return { '123456': { chapter: 12, totalChapters: 40 } }; } },
-    WebnovelExtensionOnRuntime(listener) {
-      listener({ route: { kind: 'list', page: 'stories' }, settings: {} });
-      return () => {};
-    },
-    globalThis: null,
-  };
-  context.globalThis = context;
-  loadSource(context, 'progress-tracker.js');
-  return { card, get observer() { return observer; } };
-}
+const badge = (card) => card.querySelector('.ss-card-progress.ss-badge');
 
-test('renders saved reading progress inside story cards', async () => {
-  const { card } = loadList();
-  await new Promise((resolve) => setImmediate(resolve));
-  const progress = card.querySelector('.webnovel-extension-card-progress');
-  assert.ok(progress);
-  assert.equal(progress.textContent, 'Reading · chapter 12 / 40');
+test('shows current progress on existing and incoming cards and clears it when the book is removed', async () => {
+  const page = pageFixture('/stories', { books: { 100001: { chapter: 12, totalChapters: 40 }, 100002: { chapter: 6 } } });
+  const first = card(page.body, 100001);
+  await page.load('progress-tracker.js');
+  assert.equal(badge(first).textContent, 'Chapter 12 / 40');
+  const next = card(page.body, 100002);
+  page.domPass([next]);
+  assert.equal(badge(next).textContent, 'Chapter 6');
+  await page.books({ 100001: { chapter: 14, totalChapters: 40 } });
+  assert.equal(badge(first).textContent, 'Chapter 14 / 40');
+  assert.equal(badge(next), null);
 });
 
-test('does not rewrite extension progress after its own DOM mutation', async () => {
-  const loaded = loadList();
-  await new Promise((resolve) => setImmediate(resolve));
-  const progress = loaded.card.querySelector('.webnovel-extension-card-progress');
-  const writes = progress.textContentWrites;
-  loaded.observer.callback([{ target: progress, addedNodes: [], removedNodes: [] }]);
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(progress.textContentWrites, writes);
+test('shows zero reading progress for a book that has not been started', async () => {
+  const page = pageFixture('/book/story_100001');
+  page.body.appendChild(new Element('h1', { text: 'New story' }));
+  await page.load('progress-tracker.js');
+  assert.equal(page.body.querySelector('.ss-book-progress').textContent, 'Reading progress: chapter 0');
+  assert.equal(page.data.books, undefined);
+});
+
+test('records chapters for saved books and never sends progress backwards', async () => {
+  const page = pageFixture('/book/story_100001/chapter-12', { books: { 100001: { mark: 'like', chapter: 8 } } });
+  const heading = page.body.appendChild(new Element('h1', { text: 'Chapter 12' }));
+  page.body.appendChild(new Element('a', { attributes: { href: '/book/story_100001' }, text: 'Saved story' }));
+  page.body.appendChild(new Element('span', { text: ' 40 chapters' }));
+  await page.load('progress-tracker.js');
+  assert.equal(page.data.books[100001].chapter, 12);
+  assert.equal(page.data.books[100001].title, 'Saved story');
+  assert.equal(page.data.books[100001].totalChapters, 40);
+  assert.ok(page.data.books[100001].lastReadAt > 0);
+  heading.textContent = 'Chapter 3';
+  await page.navigate('/book/story_100001/chapter-3');
+  assert.equal(page.data.books[100001].chapter, 12);
+  assert.equal(page.body.querySelector('.ss-book-progress').textContent, 'Reading progress: chapter 12 / 40');
 });

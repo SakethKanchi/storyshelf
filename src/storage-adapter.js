@@ -1,8 +1,10 @@
 (() => {
   'use strict';
 
-  const extensionApi = globalThis.browser || globalThis.chrome;
-  const storage = extensionApi && extensionApi.storage && extensionApi.storage.local;
+  // Userscript managers inject GM_* as wrapper-scope bindings, not globalThis properties.
+  const gmGet = typeof GM_getValue === 'function' ? GM_getValue : null;
+  const gmSet = typeof GM_setValue === 'function' ? GM_setValue : null;
+  const gmListen = typeof GM_addValueChangeListener === 'function' ? GM_addValueChangeListener : null;
   const bookState = globalThis.WebnovelBookState;
   const BOOKS_KEY = 'books';
   const SETTINGS_KEY = 'settings';
@@ -18,60 +20,57 @@
     showBlocked: false,
     hideLibraryBooks: false,
     sortMode: '',
+    readerWidth: 0,
+    readerFontSize: 0,
+    readerLineHeight: 0,
+    readerTextColor: '',
+    readerBackground: '',
+    readerFont: null,
+    readerJustify: false,
+    readerHideComments: false,
+    theme: 'dark',
+    wideLayout: false,
+    cleanup: true,
+    cardGrid: true,
+    filterMode: 'hide',
+    blockedAuthors: [],
   });
 
   async function get(key) {
-    if (!storage || typeof storage.get !== 'function') return undefined;
+    if (!gmGet) return undefined;
     try {
-      const values = await storage.get(key);
-      return values ? values[key] : undefined;
+      return await gmGet(key);
     } catch {
       return undefined;
     }
   }
 
   async function set(key, value) {
-    if (!storage || typeof storage.set !== 'function') return false;
+    if (!gmSet) return false;
     try {
-      await storage.set({ [key]: value });
+      await gmSet(key, value);
       return true;
     } catch {
       return false;
     }
   }
 
-  function readLegacyBooks() {
-    try {
-      for (const key of ['tf:books', 'tfBooks']) {
-        const raw = localStorage.getItem(key);
-        if (raw == null) continue;
-        try {
-          return JSON.parse(raw);
-        } catch {
-          return undefined;
-        }
-      }
-    } catch {}
-    return undefined;
+  // Fires for saves from this tab and from other tabs.
+  function onChange(key, listener) {
+    gmListen?.(key, (_name, _oldValue, newValue) => listener(newValue));
   }
 
   async function getBooks() {
-    if (!bookState) return {};
-    let raw = await get(BOOKS_KEY);
-    if (raw === undefined) raw = readLegacyBooks();
-    const normalized = bookState.normalizeBooks(raw);
-    if (normalized.dirty || raw === undefined) await set(BOOKS_KEY, normalized.books);
-    return normalized.books;
+    const { books, dirty } = bookState.normalizeBooks(await get(BOOKS_KEY));
+    if (dirty) await set(BOOKS_KEY, books);
+    return books;
   }
 
-  async function setBooks(books) {
-    if (!bookState) return false;
-    const normalized = bookState.normalizeBooks(books).books;
-    return set(BOOKS_KEY, normalized);
+  function setBooks(books) {
+    return set(BOOKS_KEY, bookState.normalizeBooks(books).books);
   }
 
   async function updateBook(rawId, update) {
-    if (!bookState) return null;
     const id = bookState.canonicalBookId(rawId);
     if (!id) return null;
     const books = await getBooks();
@@ -79,24 +78,72 @@
     const next = typeof update === 'function' ? update(current) : { ...current, ...update };
     if (!next || !bookState.isWanted(next)) delete books[id];
     else books[id] = bookState.normalizeBook(next);
-    await setBooks(books);
+    await set(BOOKS_KEY, books);
     return books[id] || null;
   }
 
-  async function getSettings() {
-    const settings = await get(SETTINGS_KEY);
+  function mergeSettings(settings) {
     return settings && typeof settings === 'object'
       ? { ...DEFAULT_SETTINGS, ...settings }
       : { ...DEFAULT_SETTINGS };
   }
 
+  function getSettingsSync() {
+    try {
+      return mergeSettings(gmGet?.(SETTINGS_KEY));
+    } catch {
+      return mergeSettings();
+    }
+  }
+
+  async function getSettings() {
+    return mergeSettings(await get(SETTINGS_KEY));
+  }
+
+  async function request(url, { accept } = {}) {
+    const page = typeof unsafeWindow === 'undefined' ? null : unsafeWindow;
+    let options = { method: 'GET', credentials: 'include' };
+    if (accept) options.headers = { Accept: accept };
+    // Firefox page scripts cannot read objects created in a privileged compartment.
+    if (page && typeof cloneInto === 'function') options = cloneInto(options, page);
+    // Firefox: page promises may only call back into the sandbox through exported functions.
+    const settle = (promise) => page && typeof exportFunction === 'function'
+      ? new Promise((resolve, reject) => promise.then(exportFunction(resolve, page), exportFunction(reject, page)))
+      : promise;
+    // No AbortSignal: a sandbox signal handed to the page's fetch throws in Firefox.
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Request timed out')), 10000); });
+    try {
+      if (!page) return await Promise.race([fetch(url, options), timeout]);
+      // Called through Xrays, the page fetch rejects relative URLs.
+      const response = await Promise.race([settle(page.fetch(new URL(url, location.href).href, options)), timeout]);
+      return { ok: response.ok, status: response.status, url: response.url, text: () => settle(response.text()), json: () => settle(response.json()) };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  let pendingSettingsWrite = Promise.resolve();
+  function updateSettings(patch) {
+    // Desk, Reader, and the browse bar can save while another write is pending.
+    pendingSettingsWrite = pendingSettingsWrite.then(async () => {
+      const settings = { ...(await getSettings()), ...patch };
+      return (await set(SETTINGS_KEY, settings)) && settings;
+    });
+    return pendingSettingsWrite;
+  }
+
   globalThis.WebnovelExtensionStorage = Object.freeze({
     get,
     set,
+    onChange,
     getBooks,
     setBooks,
     updateBook,
     getSettings,
+    getSettingsSync,
+    updateSettings,
+    request,
     DEFAULT_SETTINGS,
   });
 })();

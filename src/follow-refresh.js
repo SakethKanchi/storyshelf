@@ -1,121 +1,125 @@
 (() => {
   'use strict';
 
-  const state = globalThis.WebnovelBookState;
+  const { cleanBookTitle } = globalThis.WebnovelBookState;
   const storage = globalThis.WebnovelExtensionStorage;
-  if (!state || !storage || typeof globalThis.WebnovelExtensionOnRuntime !== 'function') return;
-
-  let active = false;
-  let running = false;
+  const FETCH_LIMIT = 4;
+  const waiters = [];
+  const inFlight = new Map();
+  let activeFetches = 0;
+  let running;
 
   function statusText(text) {
-    const element = document.querySelector('[data-follow-status]');
-    if (element) element.textContent = text;
+    for (const element of document.querySelectorAll('[data-follow-status]')) {
+      if (element.textContent !== text) element.textContent = text;
+    }
+  }
+
+  function usableTitle(id, title) {
+    if (!title || title.toLowerCase() === id.toLowerCase() || title.length > 160
+      || !/[\p{L}\p{N}]/u.test(title) || /^\d{5,}$|[\uFFFD{}]/.test(title)
+      || /^(?:undefined|null|nan|\[object Object\])$/i.test(title) || /(?:Ã.|Â.|â.|ð.){2,}/u.test(title)
+      || /^[A-Za-z0-9+/_=-]{24,}$/.test(title)) return false;
+    if (title.startsWith('[') && title.endsWith(']')) {
+      try { JSON.parse(title); return false; } catch {}
+    }
+    return true;
   }
 
   function parseTotalChapters(html, id) {
-    const value = String(html || '');
-    const escaped = String(id || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const nearby = id && value.match(new RegExp(`(?:bookId|book_id)"?\\s*[:=]\\s*"?${escaped}"?[\\s\\S]{0,700}?totalChapterNum"?\\s*[:=]\\s*"?(\\d+)`, 'i'));
-    if (nearby) return Number(nearby[1]);
-    const reverse = id && value.match(new RegExp(`totalChapterNum"?\\s*[:=]\\s*"?(\\d+)[\\s\\S]{0,700}?(?:bookId|book_id)"?\\s*[:=]\\s*"?${escaped}`, 'i'));
-    if (reverse) return Number(reverse[1]);
-    const generic = value.match(/totalChapterNum"?\s*[:=]\s*"?(\d+)/i);
-    if (generic) return Number(generic[1]);
-    const text =
-      value.match(/(?:total\s+chapters?|chapter\s+count)\s*[:#]?\s*([\d,]+)/i) ||
-      value.match(/\b([\d,]+)\s+chapters?\b/i);
-    return text ? Number(text[1].replace(/,/g, '')) : null;
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const book = `(?:bookId|book_id)["']?\\s*[:=]\\s*["']?${escaped}(?![\\w-])["']?`;
+    const total = 'totalChapterNum["\']?\\s*[:=]\\s*["\']?(\\d[\\d,]*)';
+    const match = html.match(new RegExp(`${book}[\\s\\S]{0,700}?${total}`, 'i'))
+      || html.match(new RegExp(`${total}[\\s\\S]{0,700}?${book}`, 'i'))
+      || html.match(new RegExp(total, 'i'))
+      || html.match(/(?:total\s+chapters?|chapter\s+count)\s*[:#]?\s*([\d,]+)/i)
+      || html.match(/\b([\d,]+)\s+chapters?\b/i);
+    return globalThis.WebnovelExtensionLibrarySync.chapterNumber(match?.[1]) || null;
   }
 
-  function parseCover(html, id) {
-    const value = String(html || '');
-    const escaped = String(id || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const nearby = id && value.match(new RegExp(`(?:bookId|book_id)"?\\s*[:=]\\s*"?${escaped}"?[\\s\\S]{0,700}?(?:bookcover|cover)[^"']*["']\\s*[:=]\\s*["']([^"']+)`, 'i'));
-    const generic = value.match(/(?:https?:)?\/\/book-pic\.webnovel\.com\/[^"'\s<>]+/i);
-    return nearby ? nearby[1] : generic ? generic[0].replace(/\\\//g, '/') : null;
+  function openGraph(html, property) {
+    const tag = html.match(new RegExp(`<meta\\b[^>]*\\bproperty\\s*=\\s*["']og:${property}["'][^>]*>`, 'i'))?.[0];
+    const content = tag?.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    return content?.[1] ?? content?.[2];
   }
 
-  function parseTitle(html) {
-    const value = String(html || '');
-    const match =
-      value.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) ||
-      value.match(/<title[^>]*>([^<]+)/i);
-    if (!match) return null;
-    const raw = match[1]
-      .replace(/&amp;/gi, '&')
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>');
-    const title = state && typeof state.cleanBookTitle === 'function' ? state.cleanBookTitle(raw) : raw.trim();
-    return title || null;
+  function fetchBookMeta(id, comicPath) {
+    const path = comicPath || `/book/${encodeURIComponent(id)}`;
+    if (!inFlight.has(path)) inFlight.set(path, requestBookMeta(id, path).finally(() => inFlight.delete(path)));
+    return inFlight.get(path);
   }
 
-  async function fetchBookMeta(id) {
+  async function requestBookMeta(id, path) {
+    if (activeFetches === FETCH_LIMIT) await new Promise((resolve) => waiters.push(resolve));
+    else activeFetches++;
     try {
-      const response = await fetch(`https://www.webnovel.com/book/${encodeURIComponent(id)}`, {
-        credentials: 'include',
-        headers: { Accept: 'text/html', 'Cache-Control': 'no-cache' },
-      });
-      if (!response.ok) return null;
+      const response = await storage.request(path, { accept: 'text/html' });
+      if (!response.ok || /passport\.webnovel\.com|\/login(?:[./?#]|$)/i.test(response.url || '')) return null;
       const html = await response.text();
-      if (/just a moment|cf-browser-verification|sign in/i.test(html.slice(0, 2500))) return null;
+      const pageTitle = html.match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || '';
+      if (/^just a moment[.!…]*$|^(?:sign\s*in|log\s*in)(?:\s*[-–|]\s*WebNovel)?$/i.test(pageTitle)) return null;
+      const ogTitle = cleanBookTitle(openGraph(html, 'title'));
+      const title = usableTitle(id, ogTitle) ? ogTitle
+        : cleanBookTitle(pageTitle.replace(/\s[-–|]\s[^-–|]+\s[-–|]\sWebNovel\s*$/i, ''));
+      const cover = openGraph(html, 'image') || html.match(/(?:https?:)?\/\/book-pic\.webnovel\.com\/[^"'\s<>]+/i)?.[0];
       return {
-        title: parseTitle(html),
+        title: usableTitle(id, title) ? title : null,
+        author: cleanBookTitle(openGraph(html, 'author')) || null,
         totalChapters: parseTotalChapters(html, id),
-        cover: parseCover(html, id),
+        cover: cover?.replace(/&amp;/gi, '&') || null,
       };
     } catch {
       return null;
+    } finally {
+      const next = waiters.shift();
+      if (next) next();
+      else activeFetches--;
     }
   }
 
-  async function check() {
-    if (!active || running) return { checked: 0, found: 0 };
-    running = true;
+  function check() {
+    running ??= checkFollowed().finally(() => { running = null; });
+    return running;
+  }
+
+  async function checkFollowed() {
     const books = await storage.getBooks();
-    const followed = Object.entries(books).filter(([, book]) => book.followed);
-    let found = 0;
-    let checked = 0;
-    statusText(followed.length ? `Checking 0/${followed.length}…` : 'Nothing followed yet.');
-    for (const [id, book] of followed) {
-      checked += 1;
-      statusText(`Checking ${checked}/${followed.length}…`);
-      const meta = await fetchBookMeta(id);
-      if (meta) {
-        const live = meta.totalChapters;
-        if (meta.title && (!book.title || book.title === id || /[\uFFFD{}[\]]/.test(book.title))) book.title = meta.title;
-        if (meta.cover && meta.cover !== book.cover) book.cover = meta.cover;
-        if (live != null) {
-          const previous = book.totalChapters;
-          if (previous != null && live > previous) {
-            book.freshChapters = (book.freshChapters || 0) + live - previous;
-            found += 1;
-          } else if (previous == null && book.chapter != null && live > book.chapter) {
-            book.freshChapters = Math.max(book.freshChapters || 0, live - book.chapter);
-            if (live > book.chapter) found += 1;
-          }
-          book.totalChapters = live;
-        }
-        book.lastCheckedAt = Date.now();
-        book.updatedAt = Date.now();
-      }
-      if (checked < followed.length) await new Promise((resolve) => setTimeout(resolve, 250));
+    const ids = Object.keys(books).filter((id) => books[id].followed);
+    let found = 0, failed = 0;
+    if (!ids.length) {
+      statusText('Follow a book to check for new chapters.');
+      return { checked: 0, found: 0 };
     }
-    if (followed.length) await storage.setBooks(books);
-    running = false;
+    const metadata = ids.map((id) => fetchBookMeta(id, books[id].comicPath));
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      statusText(`Checking ${i + 1} of ${ids.length}…`);
+      const meta = await metadata[i];
+      const live = meta?.totalChapters;
+      if (!live) { failed++; continue; }
+      await storage.updateBook(id, (book) => {
+        if (!book.followed) return book;
+        const previous = book.totalChapters > 0 ? book.totalChapters : null;
+        let freshChapters = book.freshChapters;
+        if (previous != null && live > previous) {
+          freshChapters += live - previous;
+          found++;
+        } else if (previous == null && book.chapter != null && live > book.chapter) {
+          freshChapters = Math.max(freshChapters, live - book.chapter);
+          found++;
+        }
+        const now = Date.now();
+        return { ...book, freshChapters, lastCheckedAt: now, updatedAt: now,
+          title: usableTitle(id, book.title) ? book.title : meta.title || book.title,
+          cover: meta.cover || book.cover, author: book.author || meta.author, totalChapters: live };
+      });
+    }
     document.dispatchEvent(new CustomEvent('webnovel-extension-books-changed'));
-    const summary = found ? `Done — ${found} book${found === 1 ? '' : 's'} with new chapters.` : `Done — no new chapters (${checked} checked).`;
-    setTimeout(() => statusText(summary), 0);
-    return { checked, found };
+    const result = found ? `${found} book${found === 1 ? '' : 's'} with new chapters.` : failed === ids.length ? '' : 'No new chapters found.';
+    statusText(failed ? `${result ? `${result} ` : ''}Could not check ${failed} book${failed === 1 ? '' : 's'}. Try again.` : result);
+    return { checked: ids.length, found };
   }
 
-  function handleRuntime(runtime) {
-    active = !!runtime && runtime.route.kind === 'library';
-    if (!active) running = false;
-  }
-
-  globalThis.WebnovelExtensionFollowRefresh = Object.freeze({ check, fetchBookMeta });
-  globalThis.WebnovelExtensionOnRuntime(handleRuntime);
+  globalThis.WebnovelExtensionFollowRefresh = Object.freeze({ check, fetchBookMeta, usableTitle });
 })();

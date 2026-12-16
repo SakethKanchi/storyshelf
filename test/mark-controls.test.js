@@ -1,265 +1,150 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { loadSource } = require('./helpers/dom-fixture');
+const { Element, pageFixture } = require('./helpers/dom-fixture');
 
-class Node {
-  constructor(tagName, options = {}) {
-    this.tagName = tagName.toUpperCase();
-    this.children = [];
-    this.parentElement = null;
-    this.className = options.className || '';
-    this.id = '';
-    this.dataset = {};
-    this.attributes = { ...(options.attributes || {}) };
-    this.textContent = options.text || '';
-    this.style = {};
-    this.classList = {
-      toggle: (name, value) => {
-        this.className = value ? `${this.className} ${name}`.trim() : this.className.replace(new RegExp(`\\b${name}\\b`, 'g'), '').trim();
-      },
-      add: (name) => { this.className = `${this.className} ${name}`.trim(); },
-      remove: (name) => { this.className = this.className.replace(new RegExp(`\\b${name}\\b`, 'g'), '').trim(); },
-    };
-  }
-
-  appendChild(child) {
-    child.parentElement = this;
-    this.children.push(child);
-    return child;
-  }
-  prepend(child) {
-    child.parentElement = this;
-    this.children.unshift(child);
-    return child;
-  }
-  replaceChildren(...children) {
-    this.children = [];
-    children.forEach((child) => this.appendChild(child));
-  }
-
-
-
-  getAttribute(name) { return this.attributes[name] ?? null; }
-  setAttribute(name, value) { this.attributes[name] = String(value); }
-  focus() {}
-
-  getBoundingClientRect() { return { width: 260, height: 180 }; }
-
-  matches(selector) {
-    if (selector === 'img') return this.tagName === 'IMG';
-    if (selector === 'h1') return this.tagName === 'H1';
-    if (selector === 'a[href*="/book/"]') return this.tagName === 'A' && (this.getAttribute('href') || '').includes('/book/');
-    if (selector.startsWith('button[data-mark]')) return this.tagName === 'BUTTON' && !!this.dataset.mark;
-    return false;
-  }
-
-  querySelectorAll(selector) {
-    const result = [];
-    const visit = (node) => {
-      if (selector.includes(',') ? selector.split(',').some((part) => node.matches(part.trim())) : node.matches(selector)) result.push(node);
-      node.children.forEach(visit);
-    };
-    this.children.forEach(visit);
-    return result;
-  }
-
-  querySelector(selector) {
-    if (selector.startsWith(':scope > ')) {
-      const childSelector = selector.slice(10);
-      return this.children.find((child) => child.matches(childSelector)) || null;
-    }
-    return this.querySelectorAll(selector)[0] || null;
-  }
-
-  closest(selector) {
-    let node = this;
-    while (node) {
-      if (selector.includes('button') && node.tagName === 'BUTTON') return node;
-      if (selector.includes('.webnovel-extension-mark-bar') && node.className.includes('webnovel-extension-mark-bar')) return node;
-      if (selector.includes('.webnovel-extension-book-actions') && node.className.includes('webnovel-extension-book-actions')) return node;
-      node = node.parentElement;
-    }
-    return null;
-  }
+function card(parent, id, title) {
+  const article = parent.appendChild(new Element('article', { className: 'g_book_item' }));
+  const cover = article.appendChild(new Element('a', { attributes: { href: `/book/${title}_${id}` } }));
+  cover.appendChild(new Element('img', { attributes: { src: '/cover.jpg' } }));
+  article.appendChild(new Element('h3', { text: title }));
+  return { article, cover };
 }
 
-test('keeps mark controls outside the cover anchor layout and restores them for new cards', async () => {
-  const body = new Node('body');
-  const card = new Node('article');
-  card.style.position = 'absolute';
-  const cover = new Node('a', { attributes: { href: '/book/Novel_123456789' } });
-  cover.appendChild(new Node('img'));
-  card.appendChild(cover);
-  card.appendChild(new Node('h3', { text: 'Novel' }));
-  body.appendChild(card);
+const buttons = (group) => group.querySelectorAll('button').map((button) => button.getAttribute('aria-label') || button.textContent);
 
-  const html = new Node('html');
-  let observer = null;
-  class FakeMutationObserver {
-    constructor(callback) {
-      this.callback = callback;
-      observer = this;
-    }
+test('keeps accessible icon buttons outside cover links and adds them to newly loaded cards', async () => {
+  const page = pageFixture('/stories');
+  const { article, cover } = card(page.body, 123456, 'Novel');
+  article.style.position = 'absolute';
+  await page.load('mark-controls.js');
+  const bar = article.querySelector('.ss-card-marks');
+  assert.equal(bar.parentElement, article);
+  assert.equal(cover.querySelector('button'), null);
+  assert.equal(article.style.position, 'absolute');
+  assert.deepEqual(buttons(bar), ['Like', 'Not for me', 'Block', 'Read later']);
+  const like = bar.querySelector('[data-mark="like"]');
+  assert.equal(like.getAttribute('aria-pressed'), 'false');
+  await page.click(like);
+  assert.equal(like.getAttribute('aria-pressed'), 'true');
+  assert.equal(like.textContent, '');
+  assert.equal(page.data.books[123456].title, 'Novel');
+  assert.equal(page.data.books[123456].cover, '/cover.jpg');
+  await page.click(like);
+  assert.equal(like.getAttribute('aria-pressed'), 'false');
+  assert.equal(page.data.books[123456], undefined);
 
-    observe() {}
-    disconnect() {}
-  }
-  const document = {
-    body,
-    documentElement: html,
-    createElement(tagName) { return new Node(tagName); },
-    getElementById(id) { return html.children.find((node) => node.id === id) || null; },
-    querySelector(selector) {
-      if (selector.startsWith('.webnovel-extension-mark-bar')) return body.querySelector(selector);
-      return null;
-    },
-    querySelectorAll(selector) { return body.querySelectorAll(selector); },
-    addEventListener() {},
-  };
-  const context = {
-    document,
-    getComputedStyle: (element) => ({ position: element.style.position || 'static' }),
-    CustomEvent: class {},
-    MutationObserver: FakeMutationObserver,
-    browser: {},
-    WebnovelBookState: {
-      canonicalBookId: (value) => String(value).replace(/^.*_/, ''),
-      cleanBookTitle: (value) => String(value || '').trim(),
-      applyMark: () => ({ mark: 'like', title: '', updatedAt: 1 }),
-    },
-    WebnovelExtensionStorage: { async getBooks() { return {}; } },
-    WebnovelExtensionOnRuntime(listener) {
-      listener({ route: { kind: 'list', page: 'stories' } });
-      return () => {};
-    },
-    globalThis: null,
-  };
-  context.globalThis = context;
-  loadSource(context, 'page-layouts.js');
-  loadSource(context, 'mark-controls.js');
-  const style = html.children.find((node) => node.id === 'webnovel-extension-mark-style');
-  assert.ok(style);
-  assert.doesNotMatch(style.textContent, /webnovel-extension-mark-host\s*{\s*position/);
-
-  const bar = card.children.find((child) => child.className.includes('webnovel-extension-mark-bar'));
-  assert.ok(bar);
-  assert.equal(card.style.position, 'absolute');
-  assert.equal(bar.parentElement, card);
-  assert.notEqual(bar.parentElement, cover);
-
-  const newCard = new Node('article');
-  const newCover = new Node('a', { attributes: { href: '/book/Novel_987654321' } });
-  newCover.appendChild(new Node('img'));
-  newCard.appendChild(newCover);
-  newCard.appendChild(new Node('h3', { text: 'New novel' }));
-  body.appendChild(newCard);
-  observer.callback([{ target: body, addedNodes: [newCard], removedNodes: [] }]);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-
-  assert.ok(newCard.children.some((child) => child.className.includes('webnovel-extension-mark-bar')));
+  const next = card(page.body, 789012, 'New Novel').article;
+  page.domPass([next]);
+  assert.deepEqual(buttons(next), ['Like', 'Not for me', 'Block', 'Read later']);
+  const bookmark = next.querySelector('[aria-label="Read later"]');
+  await page.click(bookmark);
+  assert.equal(bookmark.getAttribute('aria-pressed'), 'true');
+  assert.equal(page.data.books[789012].readLater, true);
+  assert.equal(page.data.books[789012].title, 'New Novel');
+  await page.click(bookmark);
+  assert.equal(bookmark.getAttribute('aria-pressed'), 'false');
+  assert.equal(page.data.books[789012], undefined);
+  await page.settings({ enabled: false });
+  assert.equal(page.body.querySelector('button'), null);
+  assert.equal(article.style.position, 'absolute');
 });
 
-test('does not observe the entire document on book routes', () => {
-  const body = new Node('body');
-  const html = new Node('html');
-  let observed = false;
-  class FakeMutationObserver {
-    observe() { observed = true; }
-    disconnect() {}
-  }
-  const document = {
-    body,
-    documentElement: html,
-    createElement(tagName) { return new Node(tagName); },
-    getElementById(id) { return html.children.find((node) => node.id === id) || null; },
-    querySelectorAll() { return []; },
-    querySelector() { return null; },
-    addEventListener() {},
-  };
-  const context = {
-    document,
-    getComputedStyle: () => ({ position: 'static' }),
-    CustomEvent: class {},
-    MutationObserver: FakeMutationObserver,
-    browser: {},
-    WebnovelBookState: {
-      canonicalBookId: (value) => String(value),
-      cleanBookTitle: (value) => String(value || '').trim(),
-      applyMark: () => null,
-    },
-    WebnovelExtensionStorage: { async getBooks() { return {}; } },
-    WebnovelExtensionOnRuntime(listener) {
-      listener({ route: { kind: 'book', rawBookId: '123' } });
-      return () => {};
-    },
-    globalThis: null,
-  };
-  context.globalThis = context;
-  loadSource(context, 'page-layouts.js');
-  loadSource(context, 'mark-controls.js');
-  assert.equal(observed, false);
+test('puts progress and persistent labeled actions in one row directly after the native title row', async () => {
+  const page = pageFixture('/book/Novel_123456', { books: { 123456: { mark: 'like', chapter: 113 } } });
+  const info = page.body.appendChild(new Element('div', { className: 'det-info' }));
+  const column = info.appendChild(new Element('div', { className: '_mn g_col _8 pr' }));
+  const titleRow = column.appendChild(new Element('div', { className: 'df aic' }));
+  titleRow.appendChild(new Element('h1', { text: 'Novel title' }));
+  const detail = column.appendChild(new Element('div', { className: 'det-hd-detail' }));
+  const byline = column.appendChild(new Element('address'));
+  byline.appendChild(new Element('a', { attributes: { href: '/profile/77' }, text: 'Test Author' }));
+  await page.load('mark-controls.js', 'progress-tracker.js');
+  const row = page.body.querySelector('.ss-book-actions');
+  assert.deepEqual(column.children, [titleRow, row, detail]);
+  assert.deepEqual(titleRow.children.map((child) => child.tagName), ['H1']);
+  assert.equal(row.children[0].textContent, 'Reading progress: chapter 113');
+  assert.deepEqual(buttons(row), ['Like', 'Not for me', 'Block', 'Read later', 'Follow', 'Block author']);
+  assert.equal(byline.parentElement.querySelector('[data-action="blockAuthor"]'), row.querySelector('[data-action="blockAuthor"]'));
+  const like = row.querySelector('[data-mark="like"]');
+  assert.equal(like.getAttribute('aria-pressed'), 'true');
+  const follow = row.querySelector('[data-action="follow"]');
+  await page.click(follow);
+  assert.equal(page.data.books[123456].followed, true);
+  assert.equal(page.data.books[123456].title, 'Novel title');
+  assert.equal(follow.getAttribute('aria-pressed'), 'true');
+  assert.equal(like.textContent, 'Like');
+  assert.equal(row.querySelector('[data-action="follow"]'), follow);
+  const blockAuthor = row.querySelector('[data-action="blockAuthor"]');
+  await page.click(blockAuthor);
+  assert.equal(blockAuthor.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(Array.from(page.data.settings.blockedAuthors, (a) => [a.id, a.name]), [['77', 'Test Author']]);
+  await page.click(blockAuthor);
+  assert.equal(blockAuthor.getAttribute('aria-pressed'), 'false');
+  assert.equal(page.data.settings.blockedAuthors.length, 0);
+  await page.settings({ enabled: false });
+  assert.deepEqual(column.children, [titleRow, detail, byline]);
 });
 
-test('follows a book from its detail actions and stores metadata', async () => {
-  const body = new Node('body');
-  const link = new Node('a', { attributes: { href: '/book/Novel_123456789' } });
-  const heading = new Node('h1', { text: 'Novel title' });
-  body.appendChild(link);
-  body.appendChild(heading);
-  const html = new Node('html');
-  let clickHandler = null;
-  let saved = null;
-  const document = {
-    body,
-    documentElement: html,
-    createElement(tagName) { return new Node(tagName); },
-    getElementById(id) { return html.children.find((node) => node.id === id) || null; },
-    querySelectorAll(selector) { return body.querySelectorAll(selector); },
-    querySelector(selector) {
-      if (selector.includes('h1')) return heading;
-      return body.querySelector(selector);
-    },
-    addEventListener(type, listener) {
-      if (type === 'click') clickHandler = listener;
-    },
-    dispatchEvent() {},
-  };
-  const context = {
-    document,
-    getComputedStyle: () => ({ position: 'static' }),
-    CustomEvent: class {},
-    MutationObserver: class {},
-    browser: {},
-    WebnovelBookState: {
-      canonicalBookId: (value) => String(value).replace(/^.*_/, ''),
-      cleanBookTitle: (value) => String(value || '').trim(),
-      applyMark: () => null,
-      isWanted: (book) => !!(book && book.followed),
-    },
-    WebnovelExtensionStorage: {
-      async getBooks() { return saved ? { '123456789': saved } : {}; },
-      async updateBook(id, update) {
-        saved = update(saved || {});
-        return saved;
-      },
-    },
-    WebnovelExtensionOnRuntime(listener) {
-      listener({ route: { kind: 'book', rawBookId: 'Novel_123456789' } });
-      return () => {};
-    },
-    globalThis: null,
-  };
-  context.globalThis = context;
-  loadSource(context, 'page-layouts.js');
-  loadSource(context, 'mark-controls.js');
-  await new Promise((resolve) => setTimeout(resolve, 0));
+test('the split menu and book row share a read-later toggle and the native action stays separate', async () => {
+  const page = pageFixture('/book/novel_123456', { books: { 123456: { inLibrary: true } } });
+  const info = page.body.appendChild(new Element('div', { className: 'det-info' }));
+  info.appendChild(new Element('h1', { text: 'A novel' }));
+  const native = info.appendChild(new Element('a', { className: 'g_bt_add_lib j_add_to_library', text: 'In Library' }));
+  await page.load('mark-controls.js');
+  const trigger = info.querySelector('[aria-label="Library options"]');
+  const menu = page.document.getElementById(trigger.getAttribute('aria-controls'));
+  const item = menu.querySelector('[role="menuitemcheckbox"]');
+  const bookmark = page.body.querySelector('.ss-book-actions [aria-label="Read later"]');
 
-  const actions = body.children.find((node) => node.className.includes('webnovel-extension-book-actions'));
-  const follow = actions && actions.children.find((node) => node.dataset.action === 'follow');
-  assert.ok(follow);
-  assert.equal(follow.textContent, 'Follow');
-  clickHandler({ target: follow, preventDefault() {}, stopPropagation() {} });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(saved.followed, true);
-  assert.equal(saved.title, 'Novel title');
+  assert.equal(native.querySelector('button'), null);
+  assert.equal(native.nextElementSibling, trigger.parentElement);
+  await page.click(trigger);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  assert.equal(menu.hasAttribute('hidden'), false);
+  assert.equal(item.getAttribute('aria-checked'), 'false');
+  await page.click(item);
+  assert.equal(page.data.books[123456].readLater, true);
+  assert.equal(page.data.books[123456].inLibrary, true);
+  assert.equal(item.getAttribute('aria-checked'), 'true');
+  assert.equal(bookmark.getAttribute('aria-pressed'), 'true');
+
+  await page.interact(item, 'keydown', { key: 'Escape' });
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(menu.hasAttribute('hidden'), true);
+  await page.click(trigger);
+  await page.click(native);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(menu.hasAttribute('hidden'), true);
+
+  await page.click(bookmark);
+  assert.equal(page.data.books[123456].readLater, false);
+  assert.equal(item.getAttribute('aria-checked'), 'false');
+  assert.equal(bookmark.getAttribute('aria-pressed'), 'false');
+  await page.click(trigger);
+  const replacement = info.appendChild(new Element('a', { className: 'g_bt_add_lib', text: 'In Library' }));
+  native.remove();
+  page.domPass([replacement], [native]);
+  const replacementTrigger = info.querySelector('[aria-label="Library options"]');
+  assert.equal(trigger.isConnected, false);
+  assert.equal(replacement.nextElementSibling, replacementTrigger.parentElement);
+  await page.click(replacementTrigger);
+  assert.equal(replacementTrigger.getAttribute('aria-expanded'), 'true');
+  await page.settings({ enabled: false });
+  assert.equal(info.querySelector('[aria-label="Library options"]'), null);
+  assert.equal(native.textContent, 'In Library');
+});
+
+test('adds the split menu to the chapter header when WebNovel provides its native action', async () => {
+  const page = pageFixture('/book/novel_123456/chapter_234567');
+  const header = page.body.appendChild(new Element('div', { className: 'cha-header' }));
+  page.body.appendChild(new Element('h1', { text: 'Chapter 2' }));
+  await page.load('mark-controls.js');
+  const native = header.appendChild(new Element('a', { className: 'j_add_to_library', text: 'Add to Library' }));
+  page.domPass([native]);
+  const trigger = header.querySelector('[aria-label="Library options"]');
+  await page.interact(trigger, 'keydown', { key: 'ArrowDown' });
+  const item = header.querySelector('[role="menuitemcheckbox"]');
+  await page.click(item);
+  assert.equal(page.data.books[123456].readLater, true);
+  assert.equal(item.getAttribute('aria-checked'), 'true');
 });

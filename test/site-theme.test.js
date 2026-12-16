@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { Element, pageFixture } = require('./helpers/dom-fixture');
+
+test('applies saved theme and layout settings and inserts styles before DOMContentLoaded', async () => {
+  const page = pageFixture('/stories', { settings: { wideLayout: true } });
+  const { document } = page;
+  const root = document.documentElement;
+  document.readyState = 'loading';
+  document.body = null;
+  page.body.remove();
+  const loaded = page.load('site-theme.js');
+
+  for (const name of ['ss-dark', 'ss-cleanup', 'ss-wide', 'ss-grid']) assert.ok(root.classList.contains(name), name);
+  for (const id of ['storyshelf-ui-kit', 'storyshelf-site-theme']) assert.ok(document.getElementById(id), id);
+  const lock = document.querySelector('meta[name="darkreader-lock"]');
+  assert.ok(lock);
+  document.head = root.appendChild(new Element('head'));
+  document.body = root.appendChild(page.body);
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  await loaded;
+  assert.equal(document.head.querySelector('meta[name="darkreader-lock"]'), lock);
+});
+
+test('dark theme follows the theme setting and turns off when paused', async () => {
+  const page = pageFixture('/');
+  const root = page.document.documentElement;
+  await page.load('site-theme.js');
+  const hasLock = () => !!page.document.querySelector('meta[name="darkreader-lock"]');
+  assert.equal(root.classList.contains('ss-dark'), true);
+  assert.equal(hasLock(), true);
+  await page.settings({ theme: 'light' });
+  assert.equal(root.classList.contains('ss-dark'), false);
+  assert.equal(hasLock(), false);
+  await page.settings({ theme: 'dark' });
+  assert.equal(root.classList.contains('ss-dark'), true);
+  assert.equal(hasLock(), true);
+  await page.settings({ enabled: false });
+  assert.equal(root.classList.contains('ss-dark'), false);
+  assert.equal(hasLock(), false);
+});
+
+test('cleanup clears consent locks without removing unrelated modal state', async () => {
+  const page = pageFixture('/', { settings: { cleanup: false } });
+  const root = page.document.documentElement;
+  root.className = 'didomi-popup-open';
+  page.body.className = 'didomi-no-scroll popup-open';
+  await page.load('site-theme.js');
+  assert.equal(root.classList.contains('ss-cleanup'), false);
+  assert.equal(root.classList.contains('didomi-popup-open'), true);
+
+  await page.settings({ cleanup: true });
+  assert.equal(root.classList.contains('ss-cleanup'), true);
+  assert.equal(root.classList.contains('didomi-popup-open'), false);
+  assert.equal(page.body.className, 'popup-open');
+  await page.settings({ cleanup: false });
+  assert.equal(root.classList.contains('ss-cleanup'), false);
+});
+
+test('wide layout is site-wide and the grid is confined to supported list pages', async () => {
+  const page = pageFixture('/stories', { settings: { wideLayout: true } });
+  const root = page.document.documentElement;
+  await page.load('site-theme.js');
+  assert.equal(root.classList.contains('ss-wide'), true);
+  assert.equal(root.classList.contains('ss-grid'), true);
+  await page.settings({ cardGrid: false });
+  assert.equal(root.classList.contains('ss-grid'), false);
+  await page.settings({ cardGrid: true });
+  assert.equal(root.classList.contains('ss-grid'), true);
+  await page.navigate('/ranking/hot');
+  assert.equal(root.classList.contains('ss-grid'), false);
+  assert.equal(root.classList.contains('ss-wide'), true);
+  await page.navigate('/tags/action-novel');
+  assert.equal(root.classList.contains('ss-grid'), true);
+  await page.settings({ wideLayout: false });
+  assert.equal(root.classList.contains('ss-wide'), false);
+});

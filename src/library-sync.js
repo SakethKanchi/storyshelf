@@ -1,119 +1,106 @@
 (() => {
   'use strict';
 
-  const state = globalThis.WebnovelBookState;
+  const { canonicalBookId, cleanBookTitle, normalizeBook } = globalThis.WebnovelBookState;
   const storage = globalThis.WebnovelExtensionStorage;
-  if (!state) return;
+  const SYNC_INTERVAL = 60 * 60 * 1000;
+  const LAST_SYNC = 'lastSyncAt';
+  let running;
+  let writes = Promise.resolve();
 
-  const PROGRESS_ATTRIBUTES = [
-    'data-read-chapter',
-    'data-last-read-chapter',
-    'data-progress-chapter',
-    'data-chapter-number',
-    'data-chapter',
-  ];
-
-  function numberFrom(value) {
-    const match = String(value || '').match(/\d[\d,]*/);
-    if (!match) return null;
-    const number = Number(match[0].replace(/,/g, ''));
-    return Number.isFinite(number) && number >= 0 ? number : null;
+  function chapterNumber(value) {
+    const digits = value?.match(/\d[\d,]*/)?.[0];
+    if (!digits) return null;
+    const number = Number(digits.replace(/,/g, ''));
+    return Number.isFinite(number) ? number : null;
   }
 
-  function progressFromText(value) {
-    const text = String(value || '');
-    const labeled = text.match(/\b(?:read|reading|continue(?:d)?|progress|last\s+read)\b[\s\S]{0,32}?(?:up\s+)?(?:to\s+)?(?:chapter|ch\.?)?\s*#?\s*([\d,]+)/i);
-    if (labeled) return numberFrom(labeled[1]);
-    const chapterOfTotal = text.match(/\bchapter\s*#?\s*([\d,]+)\s*(?:\/|of)\s*[\d,]+\b/i);
-    return chapterOfTotal ? numberFrom(chapterOfTotal[1]) : null;
+  function readLibraryCard(card) {
+    const body = card.querySelector('.m-book');
+    const link = body?.querySelector(':scope > a.c_000:is([href^="/book/"],[href^="/comic/"])');
+    const slug = link?.getAttribute('href').match(/^\/(?:book|comic)\/([^/?#]+)/i)?.[1];
+    const id = canonicalBookId(slug);
+    if (!id || !/^[a-z\d_-]+$/i.test(id) || id in Object.prototype) return null;
+
+    const heading = cleanBookTitle(link.querySelector('h3')?.textContent || link.getAttribute('title'));
+    const title = heading.toLowerCase() === id.toLowerCase() ? '' : heading;
+    const image = link.querySelector('.g_thumb img');
+    const source = image?.getAttribute('data-original') || image?.getAttribute('src');
+    const cover = source?.startsWith('//') ? `https:${source}` : /^https:\/\//i.test(source) ? source : null;
+    const progress = body.querySelector('strong');
+    const pair = progress?.textContent.match(/(\d[\d,]*)\s*(?:\/|\bof\b)\s*(\d[\d,]*)/i)
+      || card.textContent.match(/\bProgress\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)/i);
+    const chapter = chapterNumber(pair?.[1]);
+    const totalChapters = chapterNumber(pair?.[2]);
+    return { body, link, progress, id, title, cover, chapter, totalChapters, hasUpdate: card.classList.contains('_update') };
   }
 
-  function progressFromNode(node) {
-    if (!node) return null;
-    for (const attribute of PROGRESS_ATTRIBUTES) {
-      const value = node.getAttribute && node.getAttribute(attribute);
-      const chapter = numberFrom(value);
-      if (chapter != null) return chapter;
-    }
-    const textChapter = progressFromText(node.textContent);
-    if (textChapter != null) return textChapter;
-    const href = node.getAttribute && node.getAttribute('href');
-    const hrefChapter = href && href.match(/\/chapter[_-]?(\d+)(?:[/?#]|$)/i);
-    return hrefChapter ? Number(hrefChapter[1]) : null;
-  }
-
-  function progressFromTree(node) {
-    if (!node) return null;
-    const own = progressFromNode(node);
-    if (own != null) return own;
-    if (!node.querySelectorAll) return null;
-    for (const child of node.querySelectorAll('*')) {
-      const chapter = progressFromNode(child);
-      if (chapter != null) return chapter;
-    }
-    return null;
-  }
-
-  function bookIdFromHref(href) {
-    const match = String(href || '').match(/\/book\/([^/?#]+)/i);
-    return match ? state.canonicalBookId(match[1]) : null;
-  }
-
-  function parseLibraryProgress(root = document) {
-    const result = {};
-    if (!root || typeof root.querySelectorAll !== 'function') return result;
-    root.querySelectorAll('a[href*="/book/"]').forEach((link) => {
-      const id = bookIdFromHref(link.getAttribute('href'));
-      if (!id) return;
-      const shell = link.closest && link.closest('li,article,[class*="book-item"],[class*="story-item"],[class*="library-item"]');
-      const chapter = progressFromTree(shell) ?? progressFromTree(link);
-      if (chapter == null) return;
-      result[id] = Math.max(result[id] || 0, chapter);
+  function upsert(entries, complete = false) {
+    writes = writes.then(async () => {
+      const books = await storage.getBooks();
+      const now = Date.now();
+      let changed = 0;
+      for (const [id, entry] of entries) {
+        const book = books[id] || normalizeBook();
+        const title = entry.title || book.title;
+        const cover = entry.cover ?? book.cover;
+        const chapter = entry.chapter ?? book.chapter;
+        const totalChapters = entry.totalChapters ?? book.totalChapters;
+        const freshChapters = entry.hasUpdate ? Math.max(1, book.freshChapters) : book.followed ? book.freshChapters : 0;
+        if (book.inLibrary && title === book.title && cover === book.cover && chapter === book.chapter
+          && totalChapters === book.totalChapters && freshChapters === book.freshChapters) continue;
+        const lastReadAt = chapter > 0 && chapter !== book.chapter ? now : book.lastReadAt;
+        books[id] = { ...book, title, cover, chapter, totalChapters, freshChapters, lastReadAt, inLibrary: true, updatedAt: now };
+        changed++;
+      }
+      if (complete) {
+        for (const [id, book] of Object.entries(books)) {
+          if (!book.inLibrary || entries.has(id)) continue;
+          book.inLibrary = false;
+          changed++;
+        }
+      }
+      if (!changed) return 0;
+      if (!await storage.setBooks(books)) return null;
+      document.dispatchEvent(new CustomEvent('webnovel-extension-books-changed'));
+      return changed;
     });
-    return result;
+    return writes;
   }
 
-  async function fetchLibraryProgress() {
-    if (typeof fetch !== 'function' || typeof DOMParser !== 'function') return {};
+  async function syncLibrary() {
+    await storage.set(LAST_SYNC, Date.now());
+    let list;
     try {
-      const response = await fetch('https://www.webnovel.com/library', {
-        credentials: 'include',
-        cache: 'no-store',
-        headers: { Accept: 'text/html', 'Cache-Control': 'no-cache' },
-      });
-      if (!response.ok) return {};
+      const response = await storage.request('/library', { accept: 'text/html' });
+      if (!response.ok || /passport\.webnovel\.com|\/login(?:[./?#]|$)/i.test(response.url || '')) return null;
       const html = await response.text();
-      if (/passport\.webnovel\.com|\/login(?:[./?#]|$)/i.test(response.url || '') ||
-        /<title[^>]*>\s*(?:sign\s*in|log\s*in)/i.test(html.slice(0, 4000))) return {};
-      const document = new DOMParser().parseFromString(html, 'text/html');
-      return parseLibraryProgress(document);
-    } catch {
-      return {};
+      list = new DOMParser().parseFromString(html, 'text/html').querySelector('ul.g_row.lib-books');
+    } catch (error) {
+      console.warn(`StoryShelf: could not import the WebNovel library: ${error?.message || error}`);
+      return null;
     }
-  }
-  async function sync() {
-    if (!storage || typeof storage.getBooks !== 'function') return 0;
-    const progress = await fetchLibraryProgress();
-    const ids = Object.keys(progress);
-    if (!ids.length) return 0;
-    const books = await storage.getBooks();
-    const now = Date.now();
-    const changedIds = [];
-    for (const id of ids) {
-      const chapter = progress[id];
-      if (!books[id] || books[id].chapter === chapter) continue;
-      books[id] = { ...books[id], chapter, lastReadAt: now };
-      changedIds.push(id);
+    if (!list) return null;
+    const entries = new Map();
+    let skipped = false;
+    for (const card of list.children) {
+      if (!card.matches('li.g_col')) continue;
+      const entry = readLibraryCard(card);
+      if (entry) entries.set(entry.id, entry);
+      else skipped = true;
     }
-    const changed = changedIds.length;
-    if (!changed) return 0;
-    await storage.setBooks(books);
-    return changed;
+    // Only a fully parsed list may mark missing books as removed from the WebNovel library.
+    return upsert(entries, !skipped);
   }
 
-  globalThis.WebnovelExtensionLibrarySync = Object.freeze({
-    parseLibraryProgress,
-    fetchLibraryProgress,
-    sync,
+  function sync() {
+    running ??= syncLibrary().finally(() => { running = null; });
+    return running;
+  }
+
+  globalThis.WebnovelExtensionOnRuntime?.(async (runtime) => {
+    if (runtime && Date.now() - (await storage.get(LAST_SYNC) || 0) >= SYNC_INTERVAL) sync();
   });
+
+  globalThis.WebnovelExtensionLibrarySync = Object.freeze({ chapterNumber, readLibraryCard, upsert, sync });
 })();

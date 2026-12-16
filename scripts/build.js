@@ -1,70 +1,92 @@
 #!/usr/bin/env node
 'use strict';
 
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const manifestPath = path.join(root, 'manifest.json');
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const { version, description } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const repo = 'https://github.com/SakethKanchi/storyshelf';
+const installUrl = `${repo}/releases/latest/download/storyshelf.user.js`;
+
+// Only the shared state and theme run before DOMContentLoaded.
+const early = [
+  'route-gate.js',
+  'book-state.js',
+  'storage-adapter.js',
+  'content-script.js',
+];
+const theme = ['ui-kit.js', 'site-theme.js'];
+const features = [
+  'book-detail.js',
+  'page-layouts.js',
+  'filter-rules.js',
+  'list-filter.js',
+  'filter-bar.js',
+  'mark-controls.js',
+  'progress-tracker.js',
+  'follow-refresh.js',
+  'library-sync.js',
+  'library-enhancer.js',
+  'library-view.js',
+  'reader-style.js',
+  'reader-tools.js',
+  'settings-panel.js',
+];
+
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const icon = fs.readFileSync(path.join(root, 'icons', 'icon-48.png')).toString('base64');
+
+const header = [
+  '// ==UserScript==',
+  '// @name         StoryShelf',
+  `// @namespace    ${repo}`,
+  `// @version      ${version}`,
+  `// @description  ${description}`,
+  '// @author       sakethkanchi',
+  `// @homepageURL  ${repo}`,
+  `// @updateURL    ${installUrl}`,
+  `// @downloadURL  ${installUrl}`,
+  `// @icon         data:image/png;base64,${icon}`,
+  '// @match        https://www.webnovel.com/*',
+  '// @match        https://m.webnovel.com/*',
+  '// @grant        GM_getValue',
+  '// @grant        GM_setValue',
+  '// @grant        GM_addValueChangeListener',
+  '// @grant        GM_registerMenuCommand',
+  '// @grant        unsafeWindow',
+  '// @run-at       document-start',
+  '// @inject-into  content',
+  '// @noframes',
+  '// ==/UserScript==',
+].join('\n');
+
+// shortcut: compact panel formatting only; use parsers if the assets need whitespace-sensitive blocks.
+const html = read('src/settings-panel.html')
+  .replace(/^[ \t]*<!--(?:(?!-->)[\s\S])*-->[ \t]*$/gm, '')
+  .replace(/>(?:[ \t]*\r?\n)+[ \t]*(?=<)/g, '> ').trim();
+const css = read('src/settings-panel.css')
+  .replace(/^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*$/gm, '')
+  .replace(/([;{},])(?:[ \t]*\r?\n)+[ \t]*/g, '$1').trim();
+
+const assets = `globalThis.StoryShelfPanelAssets = ${JSON.stringify({ html, css })};`;
+
+const sources = (files) => files.map((file) => `// ${file}\n${read(path.join('src', file))}`);
+const bundle = [
+  header,
+  '(() => {',
+  'if (globalThis.__WEBNOVEL_TAGFILTER_EXTENSION_BOOTED__) return;',
+  ...sources(early),
+  'if (!globalThis.WebnovelExtensionOnReady) return;',
+  ...sources(theme),
+  'globalThis.WebnovelExtensionOnReady(() => {',
+  assets,
+  ...sources(features),
+  '});',
+  '})();',
+].join('\n\n');
+
 const dist = path.join(root, 'dist');
-const version = manifest.version;
-const packageFiles = ['src', 'icons'];
-const packageNames = {
-  chrome: `storyshelf-chrome-v${version}.zip`,
-  firefox: `storyshelf-firefox-v${version}.zip`,
-};
-
-function assertFile(relativePath) {
-  const absolutePath = path.join(root, relativePath);
-  if (!fs.existsSync(absolutePath)) throw new Error(`Missing package file: ${relativePath}`);
-}
-
-function validateManifest(value) {
-  for (const script of value.content_scripts.flatMap((entry) => entry.js)) assertFile(script);
-  assertFile(value.action.default_popup);
-  for (const icon of Object.values(value.icons)) assertFile(icon);
-}
-
-function stageTarget(target) {
-  const staging = path.join(dist, `.stage-${target}`);
-  fs.rmSync(staging, { recursive: true, force: true });
-  fs.mkdirSync(staging, { recursive: true });
-  for (const entry of packageFiles) fs.cpSync(path.join(root, entry), path.join(staging, entry), { recursive: true });
-  const targetManifest = JSON.parse(JSON.stringify(manifest));
-  if (target === 'chrome') delete targetManifest.browser_specific_settings;
-  fs.writeFileSync(path.join(staging, 'manifest.json'), `${JSON.stringify(targetManifest, null, 2)}\n`);
-  return staging;
-}
-
-function archive(target, staging) {
-  const output = path.join(dist, packageNames[target]);
-  fs.rmSync(output, { force: true });
-  execFileSync('zip', ['-q', '-r', output, '.'], { cwd: staging, stdio: 'inherit' });
-  execFileSync('unzip', ['-tq', output], { stdio: 'inherit' });
-  return output;
-}
-
-function sha256(filePath) {
-  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
-}
-
-fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-validateManifest(manifest);
-
-const artifacts = Object.keys(packageNames).map((target) => {
-  const staging = stageTarget(target);
-  const output = archive(target, staging);
-  fs.rmSync(staging, { recursive: true, force: true });
-  return { name: path.basename(output), sha256: sha256(output) };
-});
-
-fs.writeFileSync(
-  path.join(dist, 'SHA256SUMS.txt'),
-  `${artifacts.map(({ name, sha256: digest }) => `${digest}  ${name}`).join('\n')}\n`,
-);
-console.log(`Built StoryShelf ${version}:`);
-for (const artifact of artifacts) console.log(`- ${artifact.name} (${artifact.sha256})`);
+fs.writeFileSync(path.join(dist, 'storyshelf.user.js'), bundle);
+console.log(`Built dist/storyshelf.user.js (StoryShelf ${version})`);
