@@ -56,4 +56,3 @@ StoryShelf v0.3.1 is a userscript. Nothing is committed. `npm run build` writes 
 - Cloudflare challenges headless Firefox after one or two page loads, so each page was checked after a session restart.
 - `/library` shows the native "Time added" sort next to our sort select.
 - On `m.webnovel.com`, cross-origin fetches to www will likely fail.
-- `screenshots/popup.png` shows the old popup.

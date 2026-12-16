@@ -15,7 +15,11 @@ StoryShelf is a userscript. The older browser extension (v0.1.x) lives on the [`
 - Track reading progress on cards, book pages, and the native library, which also gets search, filters, and sorting.
 - Reader: width, font size, line height, colors, your own font file, justified text, hidden comment markers, a reading progress bar, a searchable table of contents, and keyboard shortcuts (← → chapters, + − font size).
 
-![StoryShelf control desk](screenshots/popup.png)
+![Browse page with the dark theme, card grid, filter bar, and tag chips](screenshots/browse.png)
+
+![StoryShelf settings opened from the top bar](screenshots/settings.png)
+
+![Chapter reader with the searchable Contents dialog](screenshots/reader.png)
 
 ## Install
 
