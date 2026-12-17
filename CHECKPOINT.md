@@ -17,7 +17,7 @@ StoryShelf v0.3.1 is a userscript. Nothing is committed. `npm run build` writes 
 - v0.3.1:
   - `src/reader-tools.js`: WebNovel's side-rail Table Of Contents button (`.cha-tools a.j_catalog`) opens the StoryShelf Contents dialog. It uses a window capture click handler.
   - `src/settings-panel.js`: a **StoryShelf** entry after the header Library link (site header and chapter header). It reuses WebNovel's `g_hd_link` classes and stays when StoryShelf is off.
-  - `src/site-theme.js`: cleanup hides `.j_getApp` (Download App). Dark fixes: the modal overlay `.g_mod_wrap` is translucent, comment and review modal editors and tool buttons, and the Display Options font and size controls.
+  - `src/site-theme.js`: cleanup hides `.j_getApp` (Download App). Dark fixes: the modal overlay `.g_mod_wrap` is translucent, comment and review modal editors and tool buttons, the Display Options font and size controls, and the book-page Table of Contents rows (`.content-list > li`), which WebNovel stripes near-white in pairs.
   - `src/library-enhancer.js`: a Read later filter on native `/library`. Read-later books that are not in the WebNovel library get StoryShelf-made cards (`ss-native-library-extra`), shown only under Read later.
   - `src/reader-style.js`:
     - With a custom width, paragraphs are capped at 1500px and the column is centered. Wider paragraphs trigger WebNovel's `initAntiOCR`, which mirrors the chapter's second half.
@@ -49,6 +49,7 @@ StoryShelf v0.3.1 is a userscript. Nothing is committed. `npm run build` writes 
 - Site requests go through `WebnovelExtensionStorage.request` (page-context fetch); the sandbox fetch fails in Firefox.
 
 ## Open
+- The Table of Contents row fix was checked only on a local fixture; Cloudflare blocked the live book page in headless Chromium.
 - The custom-font fallback to `Genuine_<id>` is unit-tested only. No protected chapter was found to check it live.
 - Real-Firefox checks of chapter pages in v0.3.1 were blocked by Cloudflare challenges.
 - The light flash needs Violentmonkey's Synchronous page mode. A userscript cannot run before the manager injects it.

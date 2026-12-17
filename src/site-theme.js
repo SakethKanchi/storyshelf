@@ -30,6 +30,8 @@ html.ss-dark :is(.g_header,.g_footer,.g_sub_hd,.g_wrap.bc_fff,.bc_light_default,
 }
 :where(html.ss-dark) :where(.cha-tit,.cha-content,.cha-words p) {background-color:transparent!important}
 html.ss-dark .cha-paragraph:is(:hover,._show_tip) {background-color:var(--ss-surface-2)!important}
+html.ss-dark .content-list > li {background-color:transparent!important}
+html.ss-dark .content-list > li:hover {background-color:var(--ss-surface-2)!important}
 html.ss-dark #modalCatalog .cha-modal-hd {box-shadow:none!important;border-bottom:1px solid var(--ss-border)}
 html.ss-dark .g_mod_wrap {background-color:rgb(0 0 0 / .6)!important}
 html.ss-dark .g_mod_wrap > .g_mod {border-radius:var(--ss-r-lg);overflow:hidden}
