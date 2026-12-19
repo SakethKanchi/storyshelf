@@ -138,6 +138,37 @@ ${grid} [data-ss-card] .g_tags:not(:has(.ss-tag-pair)) {height:auto;white-space:
   `);
 
   let darkReaderLock;
+  // WebNovel's reader theme is a _color1–3 class on <html> (server-rendered from its tc cookie, re-added by its reader JS).
+  // Its paper textures and text colors bleed through StoryShelf's dark themes, so the class stays off while one is on
+  // and comes back when StoryShelf goes light or pauses.
+  const READER_THEME = /^_color\d$/;
+  let readerTheme = '';
+  let readerThemeWatch = null;
+
+  function stripReaderTheme() {
+    const root = document.documentElement;
+    for (const name of root.className.split(/\s+/)) {
+      if (!READER_THEME.test(name)) continue;
+      readerTheme = name;
+      root.classList.remove(name);
+    }
+  }
+
+  function ownReaderTheme(on) {
+    const root = document.documentElement;
+    if (on) {
+      stripReaderTheme();
+      if (!readerThemeWatch) {
+        readerThemeWatch = new MutationObserver(stripReaderTheme);
+        readerThemeWatch.observe(root, { attributes: true, attributeFilter: ['class'] });
+      }
+      return;
+    }
+    readerThemeWatch?.disconnect();
+    readerThemeWatch = null;
+    if (readerTheme && !root.className.split(/\s+/).some((name) => READER_THEME.test(name))) root.classList.add(readerTheme);
+    readerTheme = '';
+  }
 
   function apply(settings, gridPage) {
     const { documentElement: root, head } = document;
@@ -145,6 +176,7 @@ ${grid} [data-ss-card] .g_tags:not(:has(.ss-tag-pair)) {height:auto;white-space:
     const theme = active ? globalThis.StoryShelfUI.THEMES.find(({ id }) => id === settings.theme) : null;
     const dark = !!theme?.dark;
     root.classList.toggle('ss-dark', dark);
+    ownReaderTheme(dark);
     if (theme) root.dataset.ssTheme = theme.id;
     else delete root.dataset.ssTheme;
     root.classList.toggle('ss-wide', active && !!settings.wideLayout);

@@ -76,6 +76,24 @@ test('wide layout is site-wide and the grid is confined to supported list pages'
   assert.equal(root.classList.contains('ss-wide'), false);
 });
 
+test("dark themes keep WebNovel's reader color class off and give it back when StoryShelf goes light", async () => {
+  const page = pageFixture('/book/novel_123/chapter-one_456');
+  const root = page.document.documentElement;
+  root.className = '_color2';
+  await page.load('site-theme.js');
+  assert.equal(root.classList.contains('_color2'), false);
+  assert.equal(root.classList.contains('ss-dark'), true);
+  root.classList.add('_color3');
+  page.domPass([]);
+  assert.equal(root.classList.contains('_color3'), false);
+  await page.settings({ theme: 'light' });
+  assert.equal(root.classList.contains('_color3'), true);
+  await page.settings({ theme: 'catppuccin' });
+  assert.equal(root.classList.contains('_color3'), false);
+  await page.settings({ enabled: false });
+  assert.equal(root.classList.contains('_color3'), true);
+});
+
 test('named themes stay dark and tag the page so their palette applies', async () => {
   const page = pageFixture('/', { settings: { theme: 'tokyo-night' } });
   const root = page.document.documentElement;

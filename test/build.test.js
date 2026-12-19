@@ -48,6 +48,7 @@ test('build emits a valid document-start userscript that skips challenge pages',
     const { pushState } = history;
     script.runInNewContext({
       ...gmStorage(), document, history, URL, queueMicrotask,
+      MutationObserver: class { observe() {} disconnect() {} },
       location: new URL('https://www.webnovel.com/stories'),
       addEventListener: () => assert.fail('challenge page received a runtime listener'),
       GM_registerMenuCommand: () => assert.fail('challenge page registered a menu command'),
