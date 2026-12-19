@@ -20,6 +20,9 @@
       :where([data-ss-mark-host]:not(.pr)) { position:relative; }
       .ss-book-actions,.ss-book-byline,.ss-card-marks { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
       .ss-book-actions { margin:4px 0 12px; gap:8px; }
+      :is(.ss-book-actions,.ss-book-byline) .ss-btn { border-color:transparent; background:var(--ss-surface-2); }
+      :is(.ss-book-actions,.ss-book-byline) .ss-btn[aria-pressed="true"] { background:var(--ss-accent); color:var(--ss-accent-ink); }
+      :is(.ss-book-actions,.ss-book-byline) .ss-btn--danger[aria-pressed="true"] { background:var(--ss-danger); color:var(--ss-danger-ink); }
       .ss-book-byline { gap:8px; }
       .ss-book-byline address { margin:0; }
       .ss-book-byline address > div { font:500 13px/1.4 var(--ss-font); }
@@ -33,10 +36,12 @@
       .j_rank_wrapper .ss-ribbon::after { border-inline-width:7px; border-block-end-width:5px; }
       .j_rank_wrapper .ss-ribbon .ss-icon { width:9px; height:9px; stroke-width:3; }
       .j_rank_wrapper > [data-ss-mark-host] > :is(.ml8,.f1) { min-width:0; }
-      .j_rank_wrapper > [data-ss-mark-host] > .ss-card-marks { position:static; align-self:flex-start; flex:none; margin-inline-start:8px; }
+      .j_rank_wrapper > [data-ss-mark-host] { position:relative; }
+      /* Ranking rows have room on the inline end, so the hover pill sits there instead of reserving a column. */
+      .j_rank_wrapper > [data-ss-mark-host] > .ss-card-marks { inset:auto 12px 12px auto; }
       :is(${ADD}):has(+ .ss-add-options), .ss-add-options .ss-add-trigger {
         box-sizing:border-box; height:48px; vertical-align:middle;
-        background:var(--ss-accent); color:var(--ss-accent-ink); }
+        background:var(--ss-accent-soft); color:var(--ss-accent-text); }
       .cha-header :is(:is(${ADD}):has(+ .ss-add-options), .ss-add-options .ss-add-trigger) { height:36px; line-height:34px; padding-block:0; }
       :is(${ADD}):has(+ .ss-add-options) { margin-inline-end:0; border-start-end-radius:0; border-end-end-radius:0; }
       :is(${ADD}).fl + .ss-add-options { float:left; }

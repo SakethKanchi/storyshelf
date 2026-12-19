@@ -6,9 +6,33 @@
   // and a bookmark ribbon (.ss-ribbon) that shows a book's state on its card.
   // Light values follow WebNovel's own palette; html.ss-dark switches every surface to the dark theme.
   // :host / :host(.ss-dark) repeat the tokens inside shadow roots, so they never depend on page inheritance.
+  // Named dark themes add [data-ss-theme] and override only the colors; swatch shows bg, surface, accent, brand.
+  const THEMES = [
+    { id: 'dark', label: 'Dark', dark: true, swatch: ['#111114', '#1b1c22', '#b4c5ff', '#ffb1c8'] },
+    { id: 'light', label: 'Light', dark: false, swatch: ['#f2f2f2', '#e9e9ef', '#3b66f5', '#eb1551'] },
+    { id: 'catppuccin', label: 'Catppuccin', dark: true, palette: {
+      bg: '#1e1e2e', surface: '#313244', surface2: '#45475a', text: '#cdd6f4', text2: '#a6adc8',
+      accent: '#cba6f7', brand: '#f5c2e7', danger: '#f38ba8', success: '#a6e3a1', later: '#f9e2af', ink: '#11111b' } },
+    { id: 'rose-pine', label: 'Rosé Pine', dark: true, palette: {
+      bg: '#191724', surface: '#1f1d2e', surface2: '#26233a', text: '#e0def4', text2: '#908caa',
+      accent: '#c4a7e7', brand: '#ebbcba', danger: '#eb6f92', success: '#9ccfd8', later: '#f6c177', ink: '#191724' } },
+    { id: 'tokyo-night', label: 'Tokyo Night', dark: true, palette: {
+      bg: '#1a1b26', surface: '#1f2335', surface2: '#292e42', text: '#c0caf5', text2: '#a9b1d6',
+      accent: '#7aa2f7', brand: '#bb9af7', danger: '#f7768e', success: '#9ece6a', later: '#e0af68', ink: '#1a1b26' } },
+  ];
+  for (const theme of THEMES) if (theme.palette) theme.swatch = ['bg', 'surface', 'accent', 'brand'].map((key) => theme.palette[key]);
+  const themeCss = THEMES.filter((theme) => theme.palette).map(({ id, palette: p }) => {
+    const soft = (color, share) => `color-mix(in srgb,${color} ${share}%,${p.surface})`;
+    return `html.ss-dark[data-ss-theme="${id}"],:host(.ss-dark[data-ss-theme="${id}"]){--ss-bg:${p.bg};--ss-surface:${p.surface};--ss-surface-2:${p.surface2};--ss-text:${p.text};--ss-text-2:${p.text2};`
+      + `--ss-accent:${p.accent};--ss-accent-text:${p.accent};--ss-accent-ink:${p.ink};--ss-accent-soft:${soft(p.accent, 24)};--ss-brand:${p.brand};`
+      + `--ss-danger:${p.danger};--ss-danger-text:${p.danger};--ss-danger-ink:${p.ink};--ss-danger-soft:${soft(p.danger, 18)};`
+      + `--ss-success:${p.success};--ss-success-text:${p.success};--ss-success-soft:${soft(p.success, 18)};`
+      + `--ss-rib-reading:${p.accent};--ss-rib-follow:${p.success};--ss-rib-like:${p.brand};--ss-rib-later:${p.later};--ss-rib-ink:${p.ink}}`;
+  }).join('\n');
   const css = `
 :root,:host{--ss-font:Archivo,"Nunito Sans",system-ui,sans-serif;--ss-accent:#3b66f5;--ss-accent-text:#2246c4;--ss-accent-ink:#fff;--ss-accent-soft:rgba(59,102,245,.12);--ss-brand:#eb1551;--ss-danger:#d92d4b;--ss-danger-text:#a81d38;--ss-danger-soft:rgba(217,45,75,.1);--ss-success:#1a8f50;--ss-success-text:#11693a;--ss-success-soft:rgba(26,143,80,.1);--ss-bg:#f2f2f2;--ss-surface:#f4f4f7;--ss-surface-2:#e9e9ef;--ss-text:rgba(18,18,23,.9);--ss-text-2:rgba(18,18,23,.64);--ss-border:rgba(18,18,23,.12);--ss-border-strong:rgba(18,18,23,.48);--ss-shadow:0 12px 32px rgba(18,18,23,.16);--ss-r-sm:8px;--ss-r-md:12px;--ss-r-lg:16px;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-danger-ink:#fff;--ss-chip-hover:rgba(18,18,23,.1);--ss-rib-reading:#3b66f5;--ss-rib-follow:#1a8f50;--ss-rib-like:#d6336c;--ss-rib-later:#c77700;--ss-rib-ink:#fff}
 html.ss-dark,:host(.ss-dark){color-scheme:dark;--ss-accent:#b4c5ff;--ss-accent-text:#b4c5ff;--ss-accent-ink:#0f1d47;--ss-accent-soft:#2e3a63;--ss-brand:#ffb1c8;--ss-danger:#ffb4ab;--ss-danger-text:#ffb4ab;--ss-danger-ink:#410002;--ss-danger-soft:#4a2730;--ss-success:#a5d6a7;--ss-success-text:#a5d6a7;--ss-success-soft:#23392a;--ss-bg:#111114;--ss-surface:#1b1c22;--ss-surface-2:#26272e;--ss-text:#e4e4ec;--ss-text-2:#aeb0bd;--ss-border:rgba(255,255,255,.08);--ss-border-strong:rgba(255,255,255,.28);--ss-shadow:0 12px 32px rgba(0,0,0,.5);--ss-chip-hover:rgba(255,255,255,.08);--ss-rib-reading:#b4c5ff;--ss-rib-follow:#a5d6a7;--ss-rib-like:#ffb1c8;--ss-rib-later:#ffd59e;--ss-rib-ink:#11131c}
+${themeCss}
 .ss-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ss-border-strong);border-radius:999px;background:transparent;color:var(--ss-text);font:600 13px/1 var(--ss-font);white-space:nowrap;cursor:pointer;transition:background-color .15s var(--ss-ease),border-color .15s var(--ss-ease),color .15s var(--ss-ease)}
 .ss-btn:hover{background:var(--ss-surface-2);border-color:var(--ss-text-2)}
 .ss-btn:focus-visible,.ss-chip:focus-visible,.ss-input:focus-visible,.ss-switch:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}
@@ -121,6 +145,20 @@ select.ss-input{appearance:auto!important;padding-right:4px}
     ribbon.replaceChildren(icon(iconName), text);
   }
 
+  // Returns a "Cards per row" <select>: 0 = Auto, then 2–10. The caller sets its value and saves changes.
+  function columnsPicker(label) {
+    const picker = document.createElement('select');
+    picker.className = 'ss-input';
+    picker.setAttribute('aria-label', label);
+    for (const n of [0, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const option = document.createElement('option');
+      option.value = String(n);
+      option.textContent = n ? `${n} per row` : 'Auto per row';
+      picker.appendChild(option);
+    }
+    return picker;
+  }
+
   if (!document.getElementById('storyshelf-ui-kit')) {
     const style = document.createElement('style');
     style.id = 'storyshelf-ui-kit';
@@ -128,5 +166,5 @@ select.ss-input{appearance:auto!important;padding-right:4px}
     document.documentElement.appendChild(style);
   }
 
-  globalThis.StoryShelfUI = Object.freeze({ css, icon, button, paintRibbon, ICON_NAMES: Object.keys(ICONS) });
+  globalThis.StoryShelfUI = Object.freeze({ css, icon, button, paintRibbon, columnsPicker, THEMES, ICON_NAMES: Object.keys(ICONS) });
 })();

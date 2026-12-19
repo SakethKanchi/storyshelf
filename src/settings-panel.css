@@ -48,7 +48,12 @@ h2 { font-size: 14px; font-weight: 600; }
 
 .ss-settings-group { display: grid; gap: 4px; margin-top: 12px; }
 .ss-settings-group + .ss-settings-group { margin-top: 20px; }
-.ss-settings-count { width: 72px; text-align: end; }
+.ss-settings-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.ss-settings-themes .ss-btn { justify-content: flex-start; height: 36px; padding-inline: 8px; border-color: transparent; background: var(--ss-surface-2); }
+.ss-settings-themes .ss-btn[aria-pressed="true"] { background: var(--ss-accent-soft); color: var(--ss-accent-text); }
+.ss-theme-swatch { display: inline-flex; flex: none; }
+.ss-theme-swatch i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ss-surface-2); }
+.ss-theme-swatch i + i { margin-inline-start: -4px; }
 
 .ss-settings-group p, .ss-settings-shortcuts, .ss-settings-status { font-size: 12px; }
 #blocked-authors { list-style: none; padding: 0; }

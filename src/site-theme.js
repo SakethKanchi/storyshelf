@@ -34,6 +34,22 @@ html.ss-dark .content-list > li {background-color:transparent!important}
 html.ss-dark .content-list > li:hover {background-color:var(--ss-surface-2)!important}
 html.ss-dark #modalCatalog .cha-modal-hd {box-shadow:none!important;border-bottom:1px solid var(--ss-border)}
 html.ss-dark .g_mod_wrap {background-color:rgb(0 0 0 / .6)!important}
+/* The cover label fills with the light dark-theme primary, so WebNovel's white text needs the dark ink. */
+html.ss-dark .det-info ._sd .g_thumb > strong {color:var(--ss-accent-ink)!important}
+html.ss-dark .bt._gray {background-color:color-mix(in srgb,var(--ss-text) 12%,transparent)!important;color:var(--ss-text)!important}
+html.ss-dark .good > .bt {background-color:color-mix(in srgb,var(--ss-brand) 18%,transparent)!important;color:var(--ss-brand)!important}
+html.ss-dark .good > input:checked + .bt {background-color:var(--ss-brand)!important;color:var(--ss-rib-ink)!important}
+html.ss-dark :is(.fans-list,.gift-bar,.power-bar,.rev-score) {border:0!important;border-radius:var(--ss-r-lg)!important;background-color:var(--ss-surface)!important}
+html.ss-dark .fans-list * {border-color:transparent!important}
+html.ss-dark :is(.g_search_header,.g_search_panel) {background-color:var(--ss-surface)!important}
+html.ss-dark .g_search_panel {border-radius:0 0 var(--ss-r-lg) var(--ss-r-lg)}
+html.ss-dark .g_search_panel li > a:hover {background-color:var(--ss-surface-2)!important;border-radius:var(--ss-r-sm)}
+html.ss-dark .g_tab_panel .m-comment {box-sizing:border-box;margin-bottom:12px!important;padding:16px!important;border-radius:var(--ss-r-lg);background-color:var(--ss-surface)!important}
+html.ss-dark .g_tab_panel .m-comment:hover {background-color:var(--ss-surface-2)!important}
+html.ss-dark .g_tab_panel .m-comment img {border-radius:var(--ss-r-sm)}
+html.ss-dark .m-tags .m-tag {background-color:var(--ss-surface-2)!important;border-radius:999px}
+html.ss-dark .m-tags .m-tag :is(a,label) {color:var(--ss-text-2)!important}
+html.ss-dark .m-tags .m-tag:hover :is(a,label) {color:var(--ss-text)!important}
 html.ss-dark .g_mod_wrap > .g_mod {border-radius:var(--ss-r-lg);overflow:hidden}
 html.ss-dark .g_mod_wrap > .g_mod::before {content:none!important}
 html.ss-dark .rich_modal .rich_editor {box-sizing:border-box;padding:12px;border:1px solid var(--ss-border-strong);border-radius:var(--ss-r-md)}
@@ -77,9 +93,25 @@ html.ss-grid .j_bookList > :is(ul[data-ss-list="tags"],.ss-filterbar) {
   width:min(100% - 32px,1160px)!important;margin-inline:auto;
 }
 html.ss-grid .j_bookList > ul[data-ss-list="tags"] {padding-inline:0}
-${[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `html[data-ss-cols="${n}"]{--ss-cols:${n}}`).join('')}
+${[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `html[data-ss-cols="${n}"]{--ss-cols:${n}}html[data-ss-lib-cols="${n}"]{--ss-lib-cols:${n}}`).join('')}
 @media (min-width:641px) {${grid.replace('html.ss-grid', 'html.ss-grid[data-ss-cols]')} {grid-template-columns:repeat(var(--ss-cols),minmax(0,1fr))}}
+/* Cards stretch to the row height and keep rating, chapters and Add on the bottom edge at any column count. */
+${grid} > [data-ss-card] {container-type:inline-size;display:flex;flex-direction:column}
+${grid} > [data-ss-card] > .pr {flex:1;display:flex;flex-direction:column}
+${grid} > [data-ss-card] > .pr > p.df {margin-top:auto;align-content:flex-end}
+@container (max-width:200px) {
+  ${grid} [data-ss-card] .df > .j_add_to_library {width:32px;justify-content:center;padding:0!important}
+  ${grid} [data-ss-card] .df > .j_add_to_library > span {display:none!important}
+}
 ${grid}::before,${grid}::after {content:none}
+/* Ranking keeps its numbered list; each row becomes a tonal card like the browse grid. */
+.j_rank_wrapper > [data-ss-card="ranking"] {box-sizing:border-box;margin-block-end:12px;padding:12px 16px!important;border:0!important;border-radius:var(--ss-r-lg);background:var(--ss-surface)}
+.j_rank_wrapper > [data-ss-card="ranking"]::after {content:none!important}
+.j_rank_wrapper > [data-ss-card="ranking"] > .g_thumb {width:72px!important;height:96px!important;flex:none;border-radius:var(--ss-r-md);overflow:hidden}
+.j_rank_wrapper > [data-ss-card="ranking"] > .f1 {flex:1;min-width:0;width:auto!important;max-width:none!important}
+.j_rank_wrapper > [data-ss-card="ranking"] > .g_thumb img {width:100%;height:100%;object-fit:cover}
+.j_rank_wrapper > [data-ss-card="ranking"] > .ml8 > .j_add_to_library {border:0!important;padding-inline:12px!important;background:var(--ss-accent-soft)!important;color:var(--ss-accent-text)!important}
+.j_rank_wrapper > [data-ss-card="ranking"] > .ml8 > .bt:not(.j_add_to_library) {border:0!important;border-radius:999px;padding-inline:16px;background:var(--ss-accent)!important;color:var(--ss-accent-ink)!important}
 ${grid} > :not([data-ss-card]) {grid-column:1/-1}
 ${grid} > [data-ss-card] {
   box-sizing:border-box;width:auto!important;height:auto!important;min-width:0;margin:0!important;padding:12px!important;
@@ -110,14 +142,19 @@ ${grid} [data-ss-card] .g_tags:not(:has(.ss-tag-pair)) {height:auto;white-space:
   function apply(settings, gridPage) {
     const { documentElement: root, head } = document;
     const active = !!settings && settings.enabled !== false;
-    const dark = active && settings.theme === 'dark';
+    const theme = active ? globalThis.StoryShelfUI.THEMES.find(({ id }) => id === settings.theme) : null;
+    const dark = !!theme?.dark;
     root.classList.toggle('ss-dark', dark);
+    if (theme) root.dataset.ssTheme = theme.id;
+    else delete root.dataset.ssTheme;
     root.classList.toggle('ss-wide', active && !!settings.wideLayout);
     root.classList.toggle('ss-grid', active && !!settings.cardGrid && gridPage);
     root.classList.toggle('ss-cleanup', active && !!settings.cleanup);
-    const columns = active ? Number(settings.gridColumns) || 0 : 0;
-    if (columns > 0) root.dataset.ssCols = String(columns);
-    else delete root.dataset.ssCols;
+    for (const [key, attr] of [['browseColumns', 'ssCols'], ['libraryColumns', 'ssLibCols']]) {
+      const columns = active ? Number(settings[key]) || 0 : 0;
+      if (columns > 0) root.dataset[attr] = String(columns);
+      else delete root.dataset[attr];
+    }
 
     if (dark) {
       if (!darkReaderLock && !document.querySelector('meta[name="darkreader-lock"]')) {

@@ -243,6 +243,20 @@ test('the in-progress filter excludes unread books and leaves them in All', asyn
   assert.deepEqual(titles(list), ['Unread', 'Started']);
 });
 
+test('native library covers show a ribbon only for following, liked or read later', async () => {
+  const { list, domChange } = setup({ native: true, books: {
+    liked: { title: 'Liked', chapter: 3, mark: 'like' },
+    plain: { title: 'Plain', chapter: 3 },
+  } });
+  list.append(card('Liked', '/book/liked', '3/10', { cover: '//c/1' }), card('Plain', '/book/plain', '3/10', { cover: '//c/2' }));
+  domChange();
+  await settle();
+  await settle();
+  const [liked, plain] = list.children.map((item) => item.querySelector('.ss-ribbon'));
+  assert.equal(liked?.dataset.kind, 'like');
+  assert.equal(plain, null);
+});
+
 test('Read later lists saved library books and read-later books that are not in the WebNovel library', async () => {
   const { body, list, storage, context, domChange } = setup({ native: true, books: {
     alpha: { readLater: true },
@@ -340,6 +354,41 @@ test('a failed follow check says to retry without changing saved progress', asyn
   assert.deepEqual(checks.map(({ checked, found }) => [checked, found]), [[1, 0], [1, 0]]);
   assert.equal((await storage.getBooks()).gamma.totalChapters, 1000);
   assert.equal(body.querySelector('[data-follow-status]').textContent, 'Could not check 1 book. Try again.');
+});
+
+test('library cards per row is picked from the library bar and dialog and follows saved changes', async () => {
+  const { body, list, storage, domChange, runtime, context } = setup({ native: true });
+  list.append(card('Alpha story', '/book/alpha/11', '10/10'));
+  domChange();
+  await settle();
+  const picker = field(body.querySelector(`.${NATIVE}tools`), 'libraryField', 'columns');
+  assert.equal(picker.value, '0');
+  picker.value = '7';
+  picker.emit('change');
+  await settle();
+  assert.equal((await storage.getSettings()).libraryColumns, 7);
+  runtime({ route: { kind: 'library' }, settings: { libraryColumns: 3 } });
+  assert.equal(picker.value, '3');
+  context.StoryShelfLibrary.open();
+  await settle();
+  const dialogPicker = field(body.querySelector('dialog'), 'libraryField', 'columns');
+  assert.equal(dialogPicker.value, '7');
+  dialogPicker.value = '4';
+  dialogPicker.emit('change');
+  await settle();
+  assert.equal((await storage.getSettings()).libraryColumns, 4);
+});
+
+test('clicking the backdrop closes the library dialog; clicking inside it does not', async () => {
+  const { body, context } = setup();
+  context.StoryShelfLibrary.open();
+  await settle();
+  const dialog = body.querySelector('dialog');
+  dialog.getBoundingClientRect = () => ({ left: 10, right: 500, top: 10, bottom: 500 });
+  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 100, clientY: 100 });
+  assert.equal(dialog.open, true);
+  dialog.dispatchEvent({ type: 'click', target: dialog, clientX: 2, clientY: 100 });
+  assert.equal(dialog.open, false);
 });
 
 test('library dialog keeps saved progress and supports tabs, marks, following and removal', async () => {

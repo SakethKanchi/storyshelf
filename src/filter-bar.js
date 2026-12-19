@@ -4,7 +4,7 @@
   const storage = globalThis.WebnovelExtensionStorage;
   const { normalizeTag, tagSet } = globalThis.WebnovelFilterRules;
   const { onResults, resultsAnchor, setQuery } = globalThis.WebnovelExtensionListFilter;
-  const { icon, button } = globalThis.StoryShelfUI;
+  const { icon, button, columnsPicker } = globalThis.StoryShelfUI;
   const ID = 'storyshelf-filter-bar';
   const FIELDS = `${ID}-fields`;
   const SUGGESTIONS = `${ID}-tags`;
@@ -126,6 +126,8 @@
     settingsButton.addEventListener('click', () => globalThis.StoryShelfSettings.toggle());
     const chips = row.appendChild(element('div', '', { class: 'ss-filterbar-chips' }));
     const fields = root.appendChild(element('div', '', { id: FIELDS, class: 'ss-filterbar-fields ss-surface', hidden: '' }));
+    // The "Filters" label is a larger target for the same toggle; the chevron stays the keyboard control.
+    title.addEventListener('click', () => expand.click());
     expand.addEventListener('click', () => {
       const open = fields.hasAttribute('hidden');
       if (open) fields.removeAttribute('hidden');
@@ -159,6 +161,12 @@
     for (const [value, label] of SORTS) sort.appendChild(element('option', label, { value }));
     sort.addEventListener('change', () => save({ sortMode: sort.value }));
     values.set('sortMode', sort);
+    // Cards per row only applies to the card grid, so the field hides while the grid is off.
+    const columnsField = fields.appendChild(element('label', 'Cards per row'));
+    const columns = columnsField.appendChild(columnsPicker('Cards per row'));
+    columns.setAttribute('name', 'browseColumns');
+    columns.addEventListener('change', () => save({ browseColumns: Number(columns.value) }));
+    values.set('browseColumns', columns);
     const options = fields.appendChild(element('div', '', { class: 'ss-filterbar-options' }));
     for (const [key, label] of TOGGLES) checkbox(options, key, label);
     const resetButton = options.appendChild(button('Reset', { iconName: 'refresh' }));
@@ -181,6 +189,7 @@
         if (control.getAttribute('aria-pressed') !== pressed) control.setAttribute('aria-pressed', pressed);
       }
       for (const [key, input] of checks) if (input.checked !== !!settings[key]) input.checked = !!settings[key];
+      if (columnsField.hidden !== !settings.cardGrid) columnsField.hidden = !settings.cardGrid;
       for (const [key, input] of values) {
         const value = String(settings[key] ?? defaults[key]);
         if (input.value !== value) input.value = value;
@@ -276,7 +285,7 @@
         .j_bookList > .ss-filterbar { width:min(100%,980px); margin-inline:auto; box-sizing:border-box; }
         html.ss-grid .j_bookList > .ss-filterbar { width:min(calc(100% - 24px),1160px); }
         html.ss-wide .j_bookList > .ss-filterbar { width:min(90vw,1800px); }
-        .ss-filterbar-title { font-weight:700; }
+        .ss-filterbar-title { font-weight:700; cursor:pointer; user-select:none; }
         .ss-filterbar-title .ss-icon { color:var(--ss-accent); }
         .ss-filterbar-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; flex:1 1 100%; padding:0; }
         .ss-filterbar-chips:empty { display:none; }

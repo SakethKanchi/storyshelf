@@ -76,13 +76,29 @@ test('wide layout is site-wide and the grid is confined to supported list pages'
   assert.equal(root.classList.contains('ss-wide'), false);
 });
 
-test('cards per row sets the column count and clears it when unset or paused', async () => {
-  const page = pageFixture('/stories', { settings: { gridColumns: 6 } });
+test('named themes stay dark and tag the page so their palette applies', async () => {
+  const page = pageFixture('/', { settings: { theme: 'tokyo-night' } });
+  const root = page.document.documentElement;
+  await page.load('site-theme.js');
+  assert.equal(root.classList.contains('ss-dark'), true);
+  assert.equal(root.dataset.ssTheme, 'tokyo-night');
+  assert.match(page.document.getElementById('storyshelf-ui-kit').textContent, /html\.ss-dark\[data-ss-theme="tokyo-night"\][^{]*\{--ss-bg:#1a1b26/);
+  await page.settings({ theme: 'light' });
+  assert.equal(root.classList.contains('ss-dark'), false);
+  await page.settings({ enabled: false });
+  assert.equal(root.dataset.ssTheme, undefined);
+});
+
+test('browse and library cards per row are separate and clear when unset or paused', async () => {
+  const page = pageFixture('/stories', { settings: { browseColumns: 6, libraryColumns: 4 } });
   const root = page.document.documentElement;
   await page.load('site-theme.js');
   assert.equal(root.dataset.ssCols, '6');
+  assert.equal(root.dataset.ssLibCols, '4');
   await page.settings({ enabled: false });
   assert.equal(root.dataset.ssCols, undefined);
-  await page.settings({ enabled: true, gridColumns: 0 });
+  assert.equal(root.dataset.ssLibCols, undefined);
+  await page.settings({ enabled: true, browseColumns: 0, libraryColumns: 4 });
   assert.equal(root.dataset.ssCols, undefined);
+  assert.equal(root.dataset.ssLibCols, '4');
 });

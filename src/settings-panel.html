@@ -12,17 +12,13 @@
   <section id="view-site" role="tabpanel" aria-labelledby="tab-site">
     <div class="ss-settings-group">
       <label class="ss-settings-row">Enable StoryShelf <input id="enabled-toggle" class="ss-switch" type="checkbox" role="switch"></label>
-      <div class="ss-settings-row">
-        <span id="ss-theme-label">Theme</span>
-        <div class="ss-settings-tabs" role="group" aria-labelledby="ss-theme-label">
-          <button id="theme-dark" class="ss-btn ss-btn--ghost" type="button" data-theme="dark" aria-pressed="true">Dark</button>
-          <button id="theme-light" class="ss-btn ss-btn--ghost" type="button" data-theme="light" aria-pressed="false">Light</button>
-        </div>
-      </div>
       <label class="ss-settings-row">Cleanup <input id="cleanup-toggle" class="ss-switch" type="checkbox" role="switch"></label>
       <label class="ss-settings-row">Wide layout <input id="wide-layout-toggle" class="ss-switch" type="checkbox" role="switch"></label>
       <label class="ss-settings-row">Card grid <input id="card-grid-toggle" class="ss-switch" type="checkbox" role="switch"></label>
-      <label class="ss-settings-row">Cards per row <input id="grid-columns" class="ss-input ss-num ss-settings-count" type="number" min="2" max="10" step="1" inputmode="numeric" placeholder="Auto"></label>
+    </div>
+    <div class="ss-settings-group">
+      <h2 id="ss-theme-label">Theme</h2>
+      <div id="theme-options" class="ss-settings-themes" role="group" aria-labelledby="ss-theme-label"></div>
     </div>
     <div class="ss-settings-group">
       <h2 id="ss-blocked-title" tabindex="-1">Blocked authors</h2>

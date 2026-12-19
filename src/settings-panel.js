@@ -14,7 +14,6 @@
     ['reader-width', 'readerWidth', 320, 3000],
     ['reader-font-size', 'readerFontSize', 10, 48],
     ['reader-line-height', 'readerLineHeight', 1, 3],
-    ['grid-columns', 'gridColumns', 2, 10],
   ];
   let host, root, opener;
   let unblocking = Promise.resolve();
@@ -29,8 +28,9 @@
   }
 
   function paintTheme(theme) {
-    host.classList.toggle('ss-dark', theme === 'dark');
-    for (const button of root.querySelectorAll('[data-theme]')) {
+    host.classList.toggle('ss-dark', !!ui.THEMES.find(({ id }) => id === theme)?.dark);
+    host.dataset.ssTheme = theme;
+    for (const button of byId('theme-options').querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.theme === theme));
     }
   }
@@ -73,14 +73,20 @@
         if (!await save({ [key]: checked }) && input.checked === checked) input.checked = !checked;
       });
     }
-    paintTheme(settings.theme);
-    for (const button of root.querySelectorAll('[data-theme]')) {
+    for (const { id, label, swatch } of ui.THEMES) {
+      const button = byId('theme-options').appendChild(ui.button(label, { variant: 'ghost', pressed: false }));
+      button.dataset.theme = id;
+      const dots = document.createElement('span');
+      dots.className = 'ss-theme-swatch';
+      for (const color of swatch) dots.appendChild(document.createElement('i')).style.background = color;
+      button.prepend(dots);
       button.addEventListener('click', async () => {
         const panel = root;
         const saved = await save({ theme: button.dataset.theme });
         if (saved && root === panel) paintTheme(saved.theme);
       });
     }
+    paintTheme(settings.theme);
     paintAuthors(settings.blockedAuthors);
   }
 

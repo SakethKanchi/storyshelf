@@ -150,6 +150,19 @@ test('search resolves an author from visible book details when the card does not
   assert.equal(one.getAttribute('data-ss-filtered'), null);
 });
 
+test('cards per row saves from the filter bar, survives reset and hides without the card grid', async () => {
+  const { page, bar } = await loadBrowsePage();
+  const columns = field(bar, 'browseColumns');
+  assert.equal(columns.value, '0');
+  assert.equal(columns.parentElement.hidden, false);
+  await fill(page, columns, '6');
+  assert.equal(page.data.settings.browseColumns, 6);
+  await page.click(bar.querySelector('[data-reset-filters]'));
+  assert.equal(page.data.settings.browseColumns, 6);
+  await page.settings({ cardGrid: false });
+  assert.equal(columns.parentElement.hidden, true);
+});
+
 test('switch, numeric rules, sort and reset apply from the browse page', async () => {
   const { page, list, bar } = await loadBrowsePage();
   const titles = () => list.children.map((card) => card.querySelector('h3').textContent);

@@ -30,11 +30,6 @@ function panelDom() {
     tab.className = 'ss-settings-tab';
     root.appendChild(tab);
   }
-  for (const theme of ['dark', 'light']) {
-    const button = field(`theme-${theme}`);
-    button.dataset.theme = theme;
-    root.appendChild(button);
-  }
   const host = new Element('div');
   host.attachShadow = () => root;
   return { root, host, field };
@@ -133,14 +128,26 @@ test('Site switches and theme save their own settings', async () => {
   await change('cleanup-toggle', false);
   await change('wide-layout-toggle', true);
   await change('card-grid-toggle', false);
-  await field('theme-light').listeners.click();
+  const theme = (id) => field('theme-options').querySelectorAll('button').find((button) => button.dataset.theme === id);
+  await theme('light').listeners.click();
   assert.equal(data.settings.enabled, false);
   assert.equal(data.settings.cleanup, false);
   assert.equal(data.settings.wideLayout, true);
   assert.equal(data.settings.cardGrid, false);
   assert.equal(data.settings.theme, 'light');
-  assert.equal(field('theme-light').getAttribute('aria-pressed'), 'true');
-  assert.equal(field('theme-dark').getAttribute('aria-pressed'), 'false');
+  assert.equal(theme('light').getAttribute('aria-pressed'), 'true');
+  assert.equal(theme('dark').getAttribute('aria-pressed'), 'false');
+});
+
+test('theme section lists every theme and a named dark theme keeps the panel dark', async () => {
+  const { data, field, host } = await openPanel('https://www.webnovel.com/', { theme: 'light' });
+  const buttons = field('theme-options').querySelectorAll('button');
+  assert.deepEqual(buttons.map((button) => button.dataset.theme), ['dark', 'light', 'catppuccin', 'rose-pine', 'tokyo-night']);
+  assert.equal(host.classList.contains('ss-dark'), false);
+  await buttons.find((button) => button.dataset.theme === 'rose-pine').listeners.click();
+  assert.equal(data.settings.theme, 'rose-pine');
+  assert.equal(host.classList.contains('ss-dark'), true);
+  assert.equal(host.dataset.ssTheme, 'rose-pine');
 });
 
 test('Unblock removes only the chosen author and keeps authors added after opening', async () => {
@@ -172,10 +179,6 @@ test('reader numbers clamp to their range and empty means site default', async (
   await change('reader-width', '9000');
   await change('reader-font-size', '4');
   await change('reader-line-height', '');
-  await change('grid-columns', '12');
-  assert.equal(data.settings.gridColumns, 10);
-  await change('grid-columns', '');
-  assert.equal(data.settings.gridColumns, 0);
   assert.equal(data.settings.readerWidth, 3000);
   assert.equal(data.settings.readerFontSize, 10);
   assert.equal(data.settings.readerLineHeight, 0);

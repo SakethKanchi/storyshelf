@@ -205,6 +205,12 @@ body > .ss-reader-contents {position:fixed;inset:64px 16px auto auto;z-index:10}
         return;
       }
     });
+    dialog.addEventListener('click', (event) => {
+      // A click on the backdrop targets the dialog itself, outside its box.
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    });
     dialog.addEventListener('keydown', (event) => {
       if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const { target, key } = event;

@@ -6,7 +6,8 @@
   const { readLibraryCard, upsert } = globalThis.WebnovelExtensionLibrarySync;
   const STYLE_ID = 'storyshelf-native-library';
   const NATIVE = 'ss-native-library-';
-  const { button, icon } = globalThis.StoryShelfUI;
+  const { button, icon, paintRibbon, columnsPicker } = globalThis.StoryShelfUI;
+  const { ribbonKind } = globalThis.WebnovelBookState;
   const BOOK_LINK = 'a[href*="/book/"]';
   const FILTERS = [['all', 'All'], ['progress', 'In progress'], ['finished', 'Up to date'], ['liked', 'Liked'], ['later', 'Read later']];
   const counts = { progress: 0, finished: 0, liked: 0, later: 0 };
@@ -43,7 +44,7 @@
 
   function buildTools() {
     const root = document.createElement('section');
-    root.className = `${NATIVE}tools`;
+    root.className = `${NATIVE}tools ss-surface`;
     root.setAttribute('aria-label', 'Library tools');
     const row = add(root, 'div', `${NATIVE}row`);
     const searchBox = add(row, 'div', `${NATIVE}search`);
@@ -78,6 +79,10 @@
       sort = picker.value;
       apply(true);
     });
+    const columns = row.appendChild(columnsPicker('Cards per row'));
+    columns.dataset.libraryField = 'columns';
+    columns.value = String(storage.getSettingsSync().libraryColumns || 0);
+    columns.addEventListener('change', () => storage.updateSettings({ libraryColumns: Number(columns.value) }));
 
     const count = add(row, 'p', 'ss-muted ss-num');
     count.setAttribute('role', 'status');
@@ -109,7 +114,7 @@
     const empty = add(root, 'p', 'ss-muted', 'No books match. Clear filters or try a different search.');
     empty.hidden = true;
     list.parentElement.insertBefore(root, list);
-    return { root, count, empty, buttons };
+    return { root, count, empty, buttons, columns };
   }
 
   function makeRecord(card, { body, link, progress, id, title, chapter, totalChapters, hasUpdate }) {
@@ -223,11 +228,28 @@
       record.finished = finished;
       record.liked = liked;
       record.later = later;
+      const thumb = record.link.querySelector('.g_thumb') || record.link;
+      // Every book here is being read, so the ribbon shows only following, liked or read later.
+      const kind = book ? ribbonKind({ ...book, chapter: null }) : null;
+      if (kind !== (record.ribbon?.dataset.kind ?? null)) {
+        if (!kind) {
+          record.ribbon.remove();
+          record.ribbon = null;
+        } else {
+          if (!record.ribbon) {
+            record.ribbon = add(thumb, 'span', 'ss-ribbon');
+            // Drop in only when the reader changes a book, not on page load.
+            if (record.painted) record.ribbon.dataset.drop = '';
+          }
+          paintRibbon(record.ribbon, kind);
+        }
+      }
+      record.painted = true;
       const fresh = book?.freshChapters || Number(record.hasUpdate);
       if (record.fresh !== fresh) {
         record.fresh = fresh;
         if (fresh) {
-          record.badge ??= add(record.bottom, 'span', `${NATIVE}new ss-badge ss-badge--accent`);
+          record.badge ??= add(thumb, 'span', `${NATIVE}new ss-badge ss-badge--accent`);
           setText(record.badge, `${fresh} new chapter${fresh === 1 ? '' : 's'}`);
         } else {
           record.badge?.remove();
@@ -270,7 +292,7 @@
     }
   }
 
-  function removeRecord({ card, progress, bottom, showing, reading, finished, liked, later, extra }) {
+  function removeRecord({ card, progress, bottom, ribbon, badge, showing, reading, finished, liked, later, extra }) {
     if (showing) visible--;
     if (reading) counts.progress--;
     if (finished) counts.finished--;
@@ -281,6 +303,8 @@
     if (card.hidden) card.hidden = false;
     progress?.classList.remove(`${NATIVE}original`);
     bottom.remove();
+    ribbon?.remove();
+    badge?.remove();
   }
 
   async function refreshBooks() {
@@ -340,21 +364,26 @@
   const css = `
     html[data-webnovel-tagfilter="library"], html[data-webnovel-tagfilter="library"] :is(body,.page,.footer_auto) { width:100%!important;min-width:0!important }
     html[data-webnovel-tagfilter="library"] :is(.g_sub_hd .g_wrap,.j_lib_books.lib-books-wrap) { width:min(100% - 32px,980px)!important;max-width:980px!important;box-sizing:border-box!important;margin-inline:auto!important }
-    html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:32px 24px;width:100%!important;max-width:980px!important;box-sizing:border-box!important;margin:0 auto!important;padding:0 16px!important }
-    html[data-webnovel-tagfilter="library"] ul.lib-books > li.g_col { position:relative;display:flex!important;flex-direction:column;float:none!important;width:auto!important;margin:0!important }
+    html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;width:100%!important;max-width:980px!important;box-sizing:border-box!important;margin:0 auto 48px!important;padding:0 16px!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books > li.g_col { position:relative;display:flex!important;flex-direction:column;float:none!important;width:auto!important;margin:0!important;padding:12px!important;box-sizing:border-box;border:0!important;border-radius:var(--ss-r-lg);background:var(--ss-surface);color:var(--ss-text) }
+    html[data-webnovel-tagfilter="library"] ul.lib-books h3 { color:var(--ss-text)!important;font:600 14px/1.25 var(--ss-font)!important }
     html[data-webnovel-tagfilter="library"] ul.lib-books > li[hidden] { display:none!important }
     html[data-webnovel-tagfilter="library"] ul.lib-books :is(li,.m-book) { height:auto!important;min-height:0!important;overflow:visible!important }
-    html[data-webnovel-tagfilter="library"] ul.lib-books .m-book > a.c_000 { height:auto!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books .m-book > a.c_000 { height:auto!important;text-decoration:none!important }
     html[data-webnovel-tagfilter="library"] ul.lib-books h3 { display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25!important;height:2.5em!important;overflow:hidden }
     html[data-webnovel-tagfilter="library"] ul.lib-books > li._update::before { content:none!important }
-    html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb { display:block!important;width:100%!important;height:auto!important;aspect-ratio:3/4!important;margin-bottom:8px!important;overflow:hidden!important;border-radius:var(--ss-r-md)!important;background:var(--ss-surface-2)!important }
+    html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb { position:relative!important;display:block!important;width:100%!important;height:auto!important;aspect-ratio:3/4!important;margin-bottom:8px!important;overflow:hidden!important;border-radius:var(--ss-r-md)!important;background:var(--ss-surface-2)!important }
     html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb img { display:block!important;width:100%!important;height:100%!important;object-fit:cover!important }
-    .${NATIVE}tools { margin:0 16px 24px;color:var(--ss-text);font:13px/1.4 var(--ss-font) }
+    html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb > .ss-ribbon { inset-inline-end:10px }
+    .${NATIVE}tools { margin:0 16px 24px;padding:8px 12px;border:0;border-radius:var(--ss-r-lg);box-shadow:none;color:var(--ss-text);font:13px/1.4 var(--ss-font) }
+    .${NATIVE}tools .ss-btn, .${NATIVE}tools select { border-color:transparent }
+    .${NATIVE}tools select { border-radius:999px }
+    .${NATIVE}tools [data-library-action="check-follow"], .${NATIVE}entry { background:var(--ss-surface-2);border-color:transparent }
     .${NATIVE}row,.${NATIVE}filters { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
     .${NATIVE}filters { gap:4px;padding:4px;border:0;border-radius:999px;background:var(--ss-surface-2) }
     .${NATIVE}search { position:relative;flex:1 1 136px }
-    .${NATIVE}search .ss-icon { position:absolute;inset:8px auto auto 8px;color:var(--ss-text-2);pointer-events:none }
-    .${NATIVE}search > input { width:100%;padding-inline-start:32px }
+    .${NATIVE}search .ss-icon { position:absolute;inset:8px auto auto 12px;color:var(--ss-text-2);pointer-events:none }
+    .${NATIVE}search > input { width:100%;padding-inline-start:36px;border-radius:999px }
     .${NATIVE}filters .ss-btn { gap:4px }
     .${NATIVE}tools p { margin:0 }
     .${NATIVE}tools > p:not(:empty):not([hidden]) { margin-top:8px }
@@ -364,10 +393,11 @@
     .${NATIVE}bottom { display:grid;justify-items:start;gap:4px;margin-top:auto;padding-top:8px;font:12px/1.4 var(--ss-font) }
     .${NATIVE}bottom > .ss-meter { width:100% }
     .${NATIVE}bottom > p { margin:0 }
-    .${NATIVE}continue { text-decoration:none;max-width:100% }
-    .${NATIVE}new { position:absolute;inset:8px auto auto 8px }
-    @media(min-width:861px) { html[data-ss-cols][data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(var(--ss-cols),minmax(0,1fr)) } }
-    @media(max-width:1100px) { html:not([data-ss-cols])[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(5,minmax(0,1fr)) } }
+    .${NATIVE}continue { text-decoration:none;max-width:100%;border-color:transparent;background:var(--ss-accent-soft);color:var(--ss-accent-text) }
+    .${NATIVE}continue:hover { background:var(--ss-accent);color:var(--ss-accent-ink) }
+    .${NATIVE}new { position:absolute;inset:auto auto 8px 8px }
+    @media(min-width:861px) { html[data-ss-lib-cols][data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(var(--ss-lib-cols),minmax(0,1fr)) } }
+    @media(max-width:1100px) { html:not([data-ss-lib-cols])[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(5,minmax(0,1fr)) } }
     @media(max-width:860px) { html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(4,minmax(0,1fr)) } }
     @media(max-width:620px) {
       html[data-webnovel-tagfilter="library"] :is(.g_sub_hd .g_wrap,.j_lib_books.lib-books-wrap) { width:calc(100% - 24px)!important }
@@ -386,6 +416,9 @@
   document.addEventListener('webnovel-extension-books-changed', () => { if (unsubscribe) refreshBooks(); });
   globalThis.WebnovelExtensionOnRuntime((runtime) => {
     if (runtime?.route.kind === 'library') {
+      // The Library dialog has its own picker for the same setting.
+      const columns = String(runtime.settings?.libraryColumns || 0);
+      if (tools && tools.columns.value !== columns) tools.columns.value = columns;
       if (unsubscribe) return;
       globalThis.WebnovelExtensionAddStyle(STYLE_ID, css);
       unsubscribe = globalThis.WebnovelExtensionOnDomChange(scan);

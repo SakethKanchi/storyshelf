@@ -5,7 +5,7 @@
   const storage = globalThis.WebnovelExtensionStorage;
   const refresh = globalThis.WebnovelExtensionFollowRefresh;
   const { sync } = globalThis.WebnovelExtensionLibrarySync;
-  const { button, icon, paintRibbon } = globalThis.StoryShelfUI;
+  const { button, icon, paintRibbon, columnsPicker } = globalThis.StoryShelfUI;
   const P = 'ss-library-';
   const TABS = [
     ['all', 'All', () => true],
@@ -369,7 +369,7 @@
     .${P}header > select{border-radius:999px}
     .${P}follow-tools{gap:8px;flex-wrap:wrap;padding:12px 16px 0}
     .${P}grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(206px,100%),1fr));gap:16px;padding:16px}
-    @media (min-width:641px){html[data-ss-cols] .${P}grid{grid-template-columns:repeat(var(--ss-cols),minmax(0,1fr))}}
+    @media (min-width:641px){html[data-ss-lib-cols] .${P}grid{grid-template-columns:repeat(var(--ss-lib-cols),minmax(0,1fr))}}
     .${P}card{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border:0;border-radius:var(--ss-r-lg);background:var(--ss-surface-2);color:var(--ss-text)}
     .${P}book{display:block;color:inherit;text-decoration:none;min-width:0}
     .${P}book:hover .${P}title{text-decoration:underline}
@@ -430,7 +430,17 @@
       panel = null;
       pending.clear();
     });
-    dialog.addEventListener('click', (event) => handleClick(current, event));
+    dialog.addEventListener('click', (event) => {
+      // A click on the backdrop targets the dialog itself, outside its box.
+      if (event.target === dialog) {
+        const box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+          dialog.close();
+          return;
+        }
+      }
+      handleClick(current, event);
+    });
     dialog.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && current.menu) {
         event.preventDefault();
@@ -472,6 +482,10 @@
       current.sort = Math.max(0, SORTS.findIndex(([value]) => value === sort.value));
       render(current);
     });
+    const columns = header.appendChild(columnsPicker('Cards per row'));
+    columns.dataset.libraryField = 'columns';
+    columns.value = String(storage.getSettingsSync().libraryColumns || 0);
+    columns.addEventListener('change', () => storage.updateSettings({ libraryColumns: Number(columns.value) }));
     const headerActions = add(header, 'div', `${P}header-actions`);
     const settings = headerActions.appendChild(button('Open settings', { iconName: 'settings', iconOnly: true, variant: 'ghost' }));
     settings.dataset.action = 'settings';
