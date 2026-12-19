@@ -22,7 +22,7 @@ html.ss-dark {
 :where(html.ss-dark),:where(html.ss-dark) body {background-color:var(--ss-bg)!important;color:var(--ss-text)}
 html.ss-dark :is(.g_header,.g_footer,.g_sub_hd,.g_wrap.bc_fff,.bc_light_default,.bc_fff,.m-banner,.m-7007-tag,
   .det-hd,.det-info,.det-tab-nav,.g_mod,.g_mod_error,.cha-modal-wrap,.g_drop_bd,.g_browse_panel,
-  .ui-select-datalist,.g_search_modal,.m-comment-spoiler,.m-switch label,.bt._secondary,.j_para_comment_wrap,.m-multiple-sel-panel) {
+  .ui-select-datalist,.g_search_modal,.m-comment-spoiler,.m-switch label,.bt._secondary,.j_para_comment_wrap:not(.m-comment),.m-multiple-sel-panel,.g_mod_chat_bd) {
   background-color:var(--ss-surface)!important;border-color:var(--ss-border)!important;color:var(--ss-text);
 }
 :where(html.ss-dark) :where(.cha-page,.cha-header,.cha-modal,.cha-tit,.cha-content,.cha-words p) {
@@ -33,7 +33,18 @@ html.ss-dark .cha-paragraph:is(:hover,._show_tip) {background-color:var(--ss-sur
 html.ss-dark .content-list > li {background-color:transparent!important}
 html.ss-dark .content-list > li:hover {background-color:var(--ss-surface-2)!important}
 html.ss-dark #modalCatalog .cha-modal-hd {box-shadow:none!important;border-bottom:1px solid var(--ss-border)}
-html.ss-dark .g_mod_wrap {background-color:rgb(0 0 0 / .6)!important}
+html.ss-dark .g_mod_wrap:not(.g_mod_img) {background-color:rgb(0 0 0 / .6)!important}
+/* The comment image viewer is a full-screen .g_mod_wrap; WebNovel paints it solid white, so it stays solid here too. */
+html.ss-dark .g_mod_wrap.g_mod_img {background-color:var(--ss-bg)!important}
+html.ss-dark .g_mod_img ._close {background-color:var(--ss-surface-2);color:var(--ss-text)}
+html.ss-dark .g_mod_img ._close:hover {background-color:var(--ss-chip-hover)}
+/* Emoji and GIF pickers are body-level drops with a white arrow drawn by border-top-color. */
+html.ss-dark :is(.cus_gif_container,.cus_emoji_wrap) {background-color:var(--ss-surface);border:1px solid var(--ss-border);border-radius:var(--ss-r-lg);box-shadow:var(--ss-shadow);color:var(--ss-text)}
+html.ss-dark :is(.cus_gif_container,.cus_emoji_wrap)::before {border-top-color:var(--ss-surface)}
+/* WebNovel puts the search icon at z-index:-1, which hides it behind the dark panel; lift it over the transparent input. */
+html.ss-dark .cus_gif_wrap input {background-color:transparent!important;border-color:var(--ss-border-strong)}
+html.ss-dark .cus_gif_wrap .search_icon {z-index:1;color:var(--ss-text-2);pointer-events:none}
+html.ss-dark .cus_gif_wrap .gif_item {background-color:var(--ss-surface-2)}
 /* The cover label fills with the light dark-theme primary, so WebNovel's white text needs the dark ink. */
 html.ss-dark .det-info ._sd .g_thumb > strong {color:var(--ss-accent-ink)!important}
 html.ss-dark .bt._gray {background-color:color-mix(in srgb,var(--ss-text) 12%,transparent)!important;color:var(--ss-text)!important}
@@ -52,6 +63,9 @@ html.ss-dark .m-tags .m-tag :is(a,label) {color:var(--ss-text-2)!important}
 html.ss-dark .m-tags .m-tag:hover :is(a,label) {color:var(--ss-text)!important}
 html.ss-dark .g_mod_wrap > .g_mod {border-radius:var(--ss-r-lg);overflow:hidden}
 html.ss-dark .g_mod_wrap > .g_mod::before {content:none!important}
+html.ss-dark :is(.g_mod_hd,.g_mod_chat_book h3) {color:var(--ss-text)!important}
+html.ss-dark .g_mod_chat_book {background-color:transparent!important}
+html.ss-dark .g_mod_chat_book ._outline {background-color:var(--ss-surface-2);border-color:var(--ss-border)!important}
 html.ss-dark .rich_modal .rich_editor {box-sizing:border-box;padding:12px;border:1px solid var(--ss-border-strong);border-radius:var(--ss-r-md)}
 html.ss-dark .rich_modal .rich_editor:focus {border-color:var(--ss-accent);outline:none}
 html.ss-dark .rich_modal .btn_rich_modal {background-color:transparent!important;color:var(--ss-text-2)}
