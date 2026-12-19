@@ -51,6 +51,8 @@ async function openPanel(url, stored = {}) {
     document: {
       documentElement: html,
       getElementById: (id) => html.querySelector(`#${id}`),
+      querySelector: (selector) => html.querySelector(selector),
+      querySelectorAll: (selector) => html.querySelectorAll(selector),
       createElement: (tag) => (tag === 'div' ? host : new Element(tag)),
     },
     StoryShelfPanelAssets: { html: '', css: '' },
@@ -68,7 +70,7 @@ async function openPanel(url, stored = {}) {
   return { data, field, change, host, libraryOpens };
 }
 
-test('the browse filter settings button opens the settings panel', async () => {
+test('the browse filter settings button opens the settings panel and closes it again', async () => {
   const page = pageFixture('/stories', { settings: { theme: 'dark' } }, {
     globals: { StoryShelfPanelAssets: { html: '', css: '' } },
   });
@@ -78,10 +80,13 @@ test('the browse filter settings button opens the settings panel', async () => {
   const create = page.document.createElement;
   await page.load('filter-rules.js', 'list-filter.js', 'filter-bar.js', 'settings-panel.js');
   page.document.createElement = (tag) => tag === 'div' ? host : create(tag);
-  await page.click(page.document.querySelector('[aria-label="StoryShelf settings"]'));
+  const settingsButton = page.document.querySelector('[aria-label="StoryShelf settings"]');
+  await page.click(settingsButton);
   assert.equal(page.document.getElementById('storyshelf-settings-host'), host);
   assert.equal(host.classList.contains('ss-dark'), true);
   assert.equal(field('tab-site').getAttribute('aria-selected'), 'true');
+  await page.click(settingsButton);
+  assert.equal(page.document.getElementById('storyshelf-settings-host'), null);
 });
 
 test('a StoryShelf entry sits beside WebNovel’s Library link and stays when StoryShelf is off', async () => {
@@ -102,6 +107,10 @@ test('a StoryShelf entry sits beside WebNovel’s Library link and stays when St
   page.document.createElement = (tag) => tag === 'div' ? host : create(tag);
   await page.click(entry);
   assert.equal(page.document.getElementById('storyshelf-settings-host'), host);
+  assert.equal(entry.getAttribute('aria-expanded'), 'true');
+  await page.click(entry);
+  assert.equal(page.document.getElementById('storyshelf-settings-host'), null);
+  assert.equal(entry.getAttribute('aria-expanded'), 'false');
 });
 
 test('selects Reader on chapters and Site on browse and book pages', async () => {
@@ -163,6 +172,10 @@ test('reader numbers clamp to their range and empty means site default', async (
   await change('reader-width', '9000');
   await change('reader-font-size', '4');
   await change('reader-line-height', '');
+  await change('grid-columns', '12');
+  assert.equal(data.settings.gridColumns, 10);
+  await change('grid-columns', '');
+  assert.equal(data.settings.gridColumns, 0);
   assert.equal(data.settings.readerWidth, 3000);
   assert.equal(data.settings.readerFontSize, 10);
   assert.equal(data.settings.readerLineHeight, 0);

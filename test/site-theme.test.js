@@ -75,3 +75,14 @@ test('wide layout is site-wide and the grid is confined to supported list pages'
   await page.settings({ wideLayout: false });
   assert.equal(root.classList.contains('ss-wide'), false);
 });
+
+test('cards per row sets the column count and clears it when unset or paused', async () => {
+  const page = pageFixture('/stories', { settings: { gridColumns: 6 } });
+  const root = page.document.documentElement;
+  await page.load('site-theme.js');
+  assert.equal(root.dataset.ssCols, '6');
+  await page.settings({ enabled: false });
+  assert.equal(root.dataset.ssCols, undefined);
+  await page.settings({ enabled: true, gridColumns: 0 });
+  assert.equal(root.dataset.ssCols, undefined);
+});

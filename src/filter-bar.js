@@ -91,7 +91,9 @@
     const row = root.appendChild(element('div', '', { class: 'ss-filterbar-row' }));
     const title = row.appendChild(element('strong', '', { class: 'ss-filterbar-title' }));
     title.append(icon('filters'), 'Filters');
-    const chips = row.appendChild(element('div', '', { class: 'ss-filterbar-chips' }));
+    const searchLabel = row.appendChild(element('label', '', { class: 'ss-filterbar-search' }));
+    searchLabel.append(icon('search'));
+    const searchInput = searchLabel.appendChild(element('input', '', { name: 'search', type: 'search', class: 'ss-input', placeholder: 'Search', 'aria-label': 'Search title, author, or description', autocomplete: 'off' }));
     const count = row.appendChild(element('span', '', { role: 'status', class: 'ss-muted ss-num' }));
     const modes = row.appendChild(element('div', '', { class: 'ss-filterbar-modes', role: 'group', 'aria-label': 'Filtered books' }));
     const modeButtons = ['hide', 'dim'].map((mode) => {
@@ -110,6 +112,7 @@
       if (role) {
         input.setAttribute('role', role);
         input.setAttribute('aria-label', text);
+        input.title = text;
         input.className = 'ss-switch';
       } else label.appendChild(element('span', text));
       input.addEventListener('change', () => save({ [key]: input.checked }));
@@ -120,7 +123,8 @@
     expand.setAttribute('aria-controls', FIELDS);
     expand.setAttribute('aria-expanded', 'false');
     const settingsButton = row.appendChild(button('StoryShelf settings', { iconName: 'settings', iconOnly: true }));
-    settingsButton.addEventListener('click', () => globalThis.StoryShelfSettings.open());
+    settingsButton.addEventListener('click', () => globalThis.StoryShelfSettings.toggle());
+    const chips = row.appendChild(element('div', '', { class: 'ss-filterbar-chips' }));
     const fields = root.appendChild(element('div', '', { id: FIELDS, class: 'ss-filterbar-fields ss-surface', hidden: '' }));
     expand.addEventListener('click', () => {
       const open = fields.hasAttribute('hidden');
@@ -131,8 +135,6 @@
       expand.setAttribute('aria-label', expand.title);
     });
 
-    const searchLabel = fields.appendChild(element('label', 'Search these books', { class: 'ss-filterbar-search' }));
-    const searchInput = searchLabel.appendChild(element('input', '', { name: 'search', type: 'search', class: 'ss-input', placeholder: 'Title, author, or description', autocomplete: 'off' }));
     function paintQuery() {
       setQuery(searchInput.value);
       paintSettings(current);
@@ -194,14 +196,12 @@
         chipButtons.set(id, item);
         remove.addEventListener('click', () => {
           if (document.activeElement === remove) (item.nextElementSibling?.querySelector('button') || expand).focus();
-          if (key === 'search') clearQuery();
-          else if (tag) save((stored) => ({ [key]: savedTags(stored[key]).filter((value) => value !== tag) }));
+          if (tag) save((stored) => ({ [key]: savedTags(stored[key]).filter((value) => value !== tag) }));
           else save({ [key]: defaults[key] });
         });
       }
       for (const [key, label] of TAGS) for (const tag of savedTags(settings[key])) chip(key, `${label}: ${tag}`, tag, label.toLowerCase());
       for (const [key, , label] of NUMBERS) if (settings[key] > 0) chip(key, `${label}: ${settings[key]}+`);
-      if (searchInput.value.trim()) chip('search', `Search: ${searchInput.value.trim()}`);
       for (const [key, , label] of TOGGLES) if (settings[key] !== defaults[key]) chip(key, label);
       if (settings.sortMode && SORTS.has(settings.sortMode)) chip('sortMode', SORTS.get(settings.sortMode));
       for (const [id, button] of chipButtons) {
@@ -268,8 +268,8 @@
       ui = createBar();
       stopWatching = globalThis.WebnovelExtensionOnDomChange(mount);
       globalThis.WebnovelExtensionAddStyle(STYLE, `
-        .ss-filterbar { margin-block-end:12px; padding:8px 12px; min-width:0; border:1px solid var(--ss-border);
-          border-radius:var(--ss-r-md); background:var(--ss-surface); color:var(--ss-text); font:400 13px/1.4 var(--ss-font); }
+        .ss-filterbar { margin-block-end:16px; padding:8px 8px 8px 16px; min-width:0; border:0;
+          border-radius:var(--ss-r-lg); background:var(--ss-surface); color:var(--ss-text); font:400 13px/1.4 var(--ss-font); }
         .ss-filterbar-row,.ss-filterbar-title,.ss-filterbar-modes,.ss-filterbar-options,.ss-filterbar-toggle {
           display:flex; align-items:center; gap:8px; }
         .ss-filterbar-row { flex-wrap:wrap; }
@@ -278,20 +278,24 @@
         html.ss-wide .j_bookList > .ss-filterbar { width:min(90vw,1800px); }
         .ss-filterbar-title { font-weight:700; }
         .ss-filterbar-title .ss-icon { color:var(--ss-accent); }
-        .ss-filterbar-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; flex:1 1 80px; padding:4px; }
-        .ss-filterbar-chips:empty { padding:0; flex-basis:0; }
+        .ss-filterbar-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; flex:1 1 100%; padding:0; }
+        .ss-filterbar-chips:empty { display:none; }
         .ss-filterbar-chips .ss-chip { flex:none; height:28px; padding-inline-end:0; cursor:default; text-decoration:none; }
         .ss-filterbar-chips .ss-chip button { width:24px; height:24px; color:inherit; }
         .ss-filterbar-chips .ss-chip .ss-icon { width:12px; height:12px; }
         .ss-filterbar-row .ss-num { white-space:nowrap; }
-        .ss-filterbar-modes { padding:2px; gap:0; border:1px solid var(--ss-border); border-radius:999px; background:var(--ss-surface-2); }
+        .ss-filterbar-modes { padding:2px; gap:0; border:0; border-radius:999px; background:var(--ss-surface-2); }
+        .ss-filterbar-modes .ss-btn, .ss-filterbar-row > .ss-btn--icon { border-color:transparent; }
+        .ss-filterbar-row > .ss-btn--icon { background:var(--ss-surface-2); }
         .ss-filterbar[data-ss-no-tags] .ss-chip[data-state] { display:none; }
         .ss-filterbar-row [aria-expanded="true"] .ss-icon { transform:rotate(180deg); }
         .ss-filterbar-fields:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));
-          align-items:end; gap:8px 12px; margin-block-start:8px; padding:12px; }
+          align-items:end; gap:8px 12px; margin-block-start:8px; padding:12px 8px 4px 0; background:none; box-shadow:none; border-radius:0; }
         .ss-filterbar-fields > label:not([hidden]) { display:grid; gap:4px; min-inline-size:0; }
         .ss-filterbar-fields input,.ss-filterbar-fields select { min-inline-size:0; }
-        .ss-filterbar-search { grid-column:1 / -1; }
+        .ss-filterbar-search { position:relative; flex:1 1 160px; min-width:140px; max-width:320px; margin-inline-end:auto; }
+        .ss-filterbar-search .ss-icon { position:absolute; inset:8px auto auto 12px; color:var(--ss-text-2); pointer-events:none; }
+        .ss-filterbar-search input { width:100%; border:0; border-radius:999px; background:var(--ss-surface-2); padding-inline-start:34px; }
         .ss-filterbar-options { grid-column:1 / -1; flex-wrap:wrap; gap:8px 16px; }
         .ss-filterbar-toggle { min-height:28px; }
         .ss-filterbar-toggle input:not(.ss-switch) { accent-color:var(--ss-accent); }

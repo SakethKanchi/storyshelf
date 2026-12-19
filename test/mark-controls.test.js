@@ -49,6 +49,25 @@ test('keeps accessible icon buttons outside cover links and adds them to newly l
   assert.equal(article.style.position, 'absolute');
 });
 
+test('shows one ribbon per card for the strongest state and removes it for not-for-me books', async () => {
+  const page = pageFixture('/stories', { books: { 111111: { chapter: 40, followed: true } } });
+  const reading = card(page.body, 111111, 'Reading Novel').article;
+  const { article } = card(page.body, 222222, 'Other Novel');
+  await page.load('mark-controls.js');
+  const ribbon = (node) => node.querySelector('.ss-ribbon');
+  assert.equal(ribbon(reading).dataset.kind, 'reading');
+  assert.equal(ribbon(reading).textContent, 'Reading');
+  assert.equal(ribbon(article), null);
+
+  await page.click(article.querySelector('[aria-label="Read later"]'));
+  assert.equal(ribbon(article).dataset.kind, 'later');
+  await page.click(article.querySelector('[data-mark="like"]'));
+  assert.equal(ribbon(article).dataset.kind, 'like');
+  assert.equal(ribbon(article).textContent, 'Liked');
+  await page.click(article.querySelector('[data-mark="dislike"]'));
+  assert.equal(ribbon(article), null);
+});
+
 test('puts progress and persistent labeled actions in one row directly after the native title row', async () => {
   const page = pageFixture('/book/Novel_123456', { books: { 123456: { mark: 'like', chapter: 113 } } });
   const info = page.body.appendChild(new Element('div', { className: 'det-info' }));

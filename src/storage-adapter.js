@@ -32,6 +32,7 @@
     wideLayout: false,
     cleanup: true,
     cardGrid: true,
+    gridColumns: 0,
     filterMode: 'hide',
     blockedAuthors: [],
   });

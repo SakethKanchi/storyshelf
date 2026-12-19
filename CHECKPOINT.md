@@ -1,59 +1,49 @@
-# Checkpoint — 2026-12-15
+# Checkpoint — 2026-12-18
 
 ## Now
-StoryShelf v0.3.1 is a userscript. Nothing is committed. `npm run build` writes `dist/storyshelf.user.js`. Next action: Saketh reviews the work and authorizes a commit, then a release with `storyshelf.user.js` attached.
+v0.3.2 is released. On top of it, an uncommitted UI redesign made with the impeccable skill: "Bookmark ribbon" in a Material 3 tonal dark world. Next action: Saketh checks it in real Firefox with Violentmonkey (logged in), then authorizes a commit and a release. Commit with it: PRODUCT.md, DESIGN.md, `.impeccable/design.json`, `.impeccable/surfaces/`; `.impeccable/review/` and `.impeccable/mocks/` are scratch.
 
 ## Changed
-- `src/ui-kit.js` (new): the design system. `--ss-*` tokens on `:root,:host` (dark on `html.ss-dark,:host(.ss-dark)`), `.ss-btn/.ss-chip/.ss-input/.ss-switch/.ss-meter/.ss-badge/.ss-surface`, and Lucide-derived SVG icons via `StoryShelfUI.icon/button`.
-- `src/storage-adapter.js`: `request(url, {accept})` runs `unsafeWindow.fetch` from the page. In Firefox it clones options into the page, resolves the URL to absolute, bridges page promises with `exportFunction`, and times out after 10s without an AbortSignal. It returns `{ok, status, url, text(), json()}`.
-- `src/content-script.js`: one shared body observer, `WebnovelExtensionAddStyle`, runtime hook.
-- `src/site-theme.js` (new): theme applied at document-start (no light flash), darkreader-lock meta, cleanup, wide layout, card grid, dark fixes for paragraph hover, native TOC header, ranking dropdowns, `.g_sub_hd` tabs. Cloudflare challenge pages are skipped.
-- `src/filter-bar.js` (new), `src/list-filter.js`, `src/book-detail.js` (new): in-page filter bar (also on comic ranking), tri-state tag chips, chapter badges, author blocking, settings gear.
-- `src/mark-controls.js`, `src/progress-tracker.js`: card actions, book-page action row, Add to Library split dropdown (Read later, Open StoryShelf library); 48px on book pages, 36px in the chapter header.
-- `src/reader-tools.js` (new): hotkeys, progress bar, justify, hidden comment markers, and a Contents dialog styled like dark-enhanced's.
-- `src/library-sync.js`, `src/library-enhancer.js`, `src/library-view.js`: `/library` import (book and comic links; a partly parsed list never marks books removed), hourly refresh, Read later tab, redesigned native toolbar with "Library order".
-- `src/settings-panel.*`: Site and Reader tabs, styled without the page stylesheet.
-- `test/helpers/dom-fixture.js`: vm contexts get `setTimeout`, `clearTimeout`, `URL`; Element gets `after()`.
-- v0.3.1:
-  - `src/reader-tools.js`: WebNovel's side-rail Table Of Contents button (`.cha-tools a.j_catalog`) opens the StoryShelf Contents dialog. It uses a window capture click handler.
-  - `src/settings-panel.js`: a **StoryShelf** entry after the header Library link (site header and chapter header). It reuses WebNovel's `g_hd_link` classes and stays when StoryShelf is off.
-  - `src/site-theme.js`: cleanup hides `.j_getApp` (Download App). Dark fixes: the modal overlay `.g_mod_wrap` is translucent, comment and review modal editors and tool buttons, the Display Options font and size controls, and the book-page Table of Contents rows (`.content-list > li`), which WebNovel stripes near-white in pairs.
-  - `src/library-enhancer.js`: a Read later filter on native `/library`. Read-later books that are not in the WebNovel library get StoryShelf-made cards (`ss-native-library-extra`), shown only under Read later.
-  - `src/reader-style.js`:
-    - With a custom width, paragraphs are capped at 1500px and the column is centered. Wider paragraphs trigger WebNovel's `initAntiOCR`, which mirrors the chapter's second half.
-    - The custom font falls back to each chapter's `Genuine_<chapterId>` font.
-  - `README.md`: the header entry, Read later, and the Violentmonkey Synchronous page mode tip.
+- `PRODUCT.md` (new): product facts, users, principles (never slow the page, blend in, few clicks, ship only what works).
+- `DESIGN.md`, `.impeccable/design.json` (new): the design system, written from the shipped code.
+- `.impeccable/surfaces/src-ui-kit-js.md` (new): surface brief and direction contract for the browse surfaces.
+- `src/ui-kit.js`: Material 3 tonal tokens (dark: surface #1b1c22, primary #b4c5ff; light surfaces tinted #f4f4f7 / #e9e9ef), filled pill chips without outlines, tonal pressed state, borderless `.ss-surface`, new `.ss-ribbon` (icon plus hidden label, drop-in motion only when the reader marks a book, off under reduced motion), `.ss-visually-hidden`, `heart` and `clock` icons.
+- `src/mark-controls.js`: one ribbon per card on the cover (reading > following > liked > read later; none for not-for-me or blocked); card actions are one pill toolbar at the cover's top-left, shown on hover or focus, always on `(pointer:coarse)`; marked cards no longer keep the toolbar visible.
+- `src/filter-bar.js`: borderless tonal bar; search pill moved from the drawer into the row; active chips on their own line after the row (DOM order matches); the "Search:" chip removed; the enable switch has a tooltip.
+- `src/progress-tracker.js`: ranking thumbnails show the bare chapter number; the full label is the tooltip.
+- `src/site-theme.js`, `src/list-filter.js`, `src/library-view.js`, `src/library-enhancer.js`: grid cards, tags, library cards and tabs lose their outlines; tag chips are tonal.
+- `test/mark-controls.test.js`: regression test for ribbon kind, precedence and removal.
+- `src/library-view.js`: Library dialog cards get the bookmark ribbon, the hover/focus action pill over the cover, the new-chapter badge at the cover's bottom; pill search and sort; header divider removed.
+- `src/reader-tools.js`: Contents dialog is borderless; pill search with icon, raised-tone volume bars, pill chapter rows; no divider lines.
+- `src/settings-panel.{js,html,css}`: the StoryShelf header button, the filter-bar gear and the menu command toggle the panel (`StoryShelfSettings.toggle`); the panel opens below the site header so the header button is never covered; new "Cards per row" field (2–10, empty = auto); tabs, groups and kbd lose outlines.
+- `src/site-theme.js`, `src/library-enhancer.js`, `src/storage-adapter.js`: `gridColumns` setting (default 0) sets `html[data-ss-cols]` and fixes the column count of the browse grid, Library dialog and native /library grid.
+- `src/book-state.js` (`ribbonKind`), `src/ui-kit.js` (`paintRibbon`, filled tonal `.ss-input`): ribbon logic shared by browse and Library.
+- `test/settings-panel.test.js`, `test/site-theme.test.js`: toggle-closes regression tests; columns clamp and apply tests.
+- `screenshots/browse.png`, `screenshots/settings.png`: new look. `screenshots/reader.png` still shows the old look.
 
 ## Verified
-- `npm test`: 97 passed, 0 failed. `npm run build`: OK.
-- v0.3.1: `npm test` 102 passed; build OK.
-- v0.3.1 checks:
-  - Headless Chromium, logged out, with the bundle injected:
-    - header entry on stories and chapter pages; Download App hidden
-    - the rail button opens our Contents dialog
-    - Display Options and the review modal are dark
-    - at width 3000 on a 2600px viewport, paragraphs are 1500px and centered, and no paragraphs are mirrored
-    - removing the cap reproduced the mirroring (45 duplicated paragraphs plus WebNovel's copyright line)
-  - Real Firefox, logged in: the native `/library` Read later filter shows a StoryShelf-made card for a read-later book outside the WebNovel library.
-  - Violentmonkey injection timing in real Firefox:
-    - default settings: the script ran after first paint (about 1000 elements already parsed)
-    - with Synchronous page mode: about 29 elements parsed, before first paint
-- v0.3.0 real Firefox + Violentmonkey + Dark Reader, logged in, screenshots checked: stories (grid, chips, filter bar), settings panel, native `/library`, library dialog after import (30 books, Reading 24), book page dropdown, chapter Contents dialog (3,253 chapters, current marked), chapter header, comic ranking filter bar (20 cards, no tags in the markup).
+- `npm test`: 104 passed, 0 failed. `npm run build`: OK.
+- `impeccable detect --json --changed`: 5 drift notes against DESIGN.md (ribbon drop-shadow blacks, 16px coarse-pointer input, one site-theme shadow, a false positive on the unstyled settings HTML); none are layout bugs.
+- Headless Chromium at 1280px: header StoryShelf button opens and closes the panel; filter-bar gear opens it; "Cards per row" 5 gives 5 browse columns after reload; Library dialog shows all four ribbon kinds and the hover action pill; Contents dialog checked on an intercepted chapter page with the real catalog.
+- Headless Chromium, logged out, live webnovel.com with the built bundle injected after load and seeded GM storage: stories grid (rest, hover, mark Like adds a pink ribbon), dim mode with all four ribbon kinds, filter drawer, settings panel, library dialog, power ranking rows, 390px with touch emulation, light theme. Reduced motion disables the ribbon drop (computed `animation-name: none`). Tab order in the bar: search, Hide, Dim, switch, expand, settings, chip remove buttons.
+- impeccable finish review (separate reviewer): `ship` after two fix rounds. Not checked by it: light theme, library dialog after the last build, motion, tooltip.
+- Not verified: real Firefox + Violentmonkey, logged in; a live chapter page; Chrome + Tampermonkey; settings changes applying without reload (the test shim has no change listener).
 
 ## Locked
 - Logged-in native library progress is authoritative when available.
 - Missing read progress is displayed as zero, never a fake percentage.
 - Distribution is a userscript; there is no browser extension build.
-- The UI direction is "blend into WebNovel"; dark theme is the default. Every surface uses `src/ui-kit.js`; no emoji icons.
+- UI direction (2026-12-18, replaces "blend into WebNovel"): StoryShelf has its own Material 3 tonal look that sits inside WebNovel's dark UI; book state shows as one bookmark ribbon per cover; card actions appear on hover or focus. Dark theme is the default. Every surface uses `src/ui-kit.js`; DESIGN.md records the system; no emoji icons.
 - Filters live in the in-page bar on browse pages, not in the settings panel.
 - Site requests go through `WebnovelExtensionStorage.request` (page-context fetch); the sandbox fetch fails in Firefox.
 
 ## Open
+- On screens narrower than about 1400px the open settings panel covers the filter-bar gear; the header button and the panel's close button still close it.
+- In narrow Library cards the hover action pill covers the ribbon while shown.
+- "Rows" are not configurable: WebNovel decides how many books a page loads.
+- `screenshots/reader.png` still shows the old look (live chapter pages are blocked by Cloudflare in headless Chromium).
 - The Table of Contents row fix was checked only on a local fixture; Cloudflare blocked the live book page in headless Chromium.
-- The custom-font fallback to `Genuine_<id>` is unit-tested only. No protected chapter was found to check it live.
-- Real-Firefox checks of chapter pages in v0.3.1 were blocked by Cloudflare challenges.
-- The light flash needs Violentmonkey's Synchronous page mode. A userscript cannot run before the manager injects it.
-- Not tested in Chrome with Tampermonkey.
-- Cloudflare challenges headless Firefox after one or two page loads, so each page was checked after a session restart.
+- The custom-font fallback to `Genuine_<id>` is unit-tested only.
+- The light flash needs Violentmonkey's Synchronous page mode.
 - `/library` shows the native "Time added" sort next to our sort select.
 - On `m.webnovel.com`, cross-origin fetches to www will likely fail.

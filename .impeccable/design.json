@@ -1,0 +1,754 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T01:55:15.543Z",
+  "title": "Design System: StoryShelf",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Periwinkle",
+        "canonical": "#b4c5ff",
+        "tonalRamp": [
+          "oklch(15% 0.0335 271.8)",
+          "oklch(25% 0.0545 271.8)",
+          "oklch(35% 0.0713 271.8)",
+          "oklch(45% 0.0838 271.8)",
+          "oklch(55% 0.0838 271.8)",
+          "oklch(65% 0.0755 271.8)",
+          "oklch(80% 0.0545 271.8)",
+          "oklch(95% 0.0210 271.8)"
+        ]
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Deep blue ink",
+        "canonical": "#0f1d47",
+        "tonalRamp": [
+          "oklch(15% 0.0324 266.5)",
+          "oklch(25% 0.0526 266.5)",
+          "oklch(35% 0.0688 266.5)",
+          "oklch(45% 0.0810 266.5)",
+          "oklch(55% 0.0810 266.5)",
+          "oklch(65% 0.0729 266.5)",
+          "oklch(80% 0.0526 266.5)",
+          "oklch(95% 0.0202 266.5)"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary",
+        "displayName": "Soft periwinkle",
+        "canonical": "#2e3a63",
+        "tonalRamp": [
+          "oklch(15% 0.0292 270.1)",
+          "oklch(25% 0.0474 270.1)",
+          "oklch(35% 0.0620 270.1)",
+          "oklch(45% 0.0730 270.1)",
+          "oklch(55% 0.0730 270.1)",
+          "oklch(65% 0.0657 270.1)",
+          "oklch(80% 0.0474 270.1)",
+          "oklch(95% 0.0182 270.1)"
+        ]
+      },
+      "exclude": {
+        "role": "semantic",
+        "displayName": "Coral",
+        "canonical": "#ffb4ab",
+        "tonalRamp": [
+          "oklch(15% 0.0356 26.8)",
+          "oklch(25% 0.0579 26.8)",
+          "oklch(35% 0.0757 26.8)",
+          "oklch(45% 0.0891 26.8)",
+          "oklch(55% 0.0891 26.8)",
+          "oklch(65% 0.0802 26.8)",
+          "oklch(80% 0.0579 26.8)",
+          "oklch(95% 0.0223 26.8)"
+        ]
+      },
+      "exclude-ink": {
+        "role": "semantic",
+        "displayName": "Oxblood ink",
+        "canonical": "#410002",
+        "tonalRamp": [
+          "oklch(15% 0.0385 27.2)",
+          "oklch(25% 0.0626 27.2)",
+          "oklch(35% 0.0818 27.2)",
+          "oklch(45% 0.0962 27.2)",
+          "oklch(55% 0.0962 27.2)",
+          "oklch(65% 0.0866 27.2)",
+          "oklch(80% 0.0626 27.2)",
+          "oklch(95% 0.0241 27.2)"
+        ]
+      },
+      "exclude-soft": {
+        "role": "semantic",
+        "displayName": "Soft coral",
+        "canonical": "#4a2730",
+        "tonalRamp": [
+          "oklch(15% 0.0215 4.0)",
+          "oklch(25% 0.0350 4.0)",
+          "oklch(35% 0.0457 4.0)",
+          "oklch(45% 0.0538 4.0)",
+          "oklch(55% 0.0538 4.0)",
+          "oklch(65% 0.0484 4.0)",
+          "oklch(80% 0.0350 4.0)",
+          "oklch(95% 0.0134 4.0)"
+        ]
+      },
+      "following": {
+        "role": "semantic",
+        "displayName": "Leaf green",
+        "canonical": "#a5d6a7",
+        "tonalRamp": [
+          "oklch(15% 0.0331 145.8)",
+          "oklch(25% 0.0537 145.8)",
+          "oklch(35% 0.0703 145.8)",
+          "oklch(45% 0.0827 145.8)",
+          "oklch(55% 0.0827 145.8)",
+          "oklch(65% 0.0744 145.8)",
+          "oklch(80% 0.0537 145.8)",
+          "oklch(95% 0.0207 145.8)"
+        ]
+      },
+      "liked": {
+        "role": "semantic",
+        "displayName": "Petal pink",
+        "canonical": "#ffb1c8",
+        "tonalRamp": [
+          "oklch(15% 0.0380 0.1)",
+          "oklch(25% 0.0617 0.1)",
+          "oklch(35% 0.0807 0.1)",
+          "oklch(45% 0.0950 0.1)",
+          "oklch(55% 0.0950 0.1)",
+          "oklch(65% 0.0855 0.1)",
+          "oklch(80% 0.0617 0.1)",
+          "oklch(95% 0.0237 0.1)"
+        ]
+      },
+      "read-later": {
+        "role": "semantic",
+        "displayName": "Apricot",
+        "canonical": "#ffd59e",
+        "tonalRamp": [
+          "oklch(15% 0.0312 73.9)",
+          "oklch(25% 0.0507 73.9)",
+          "oklch(35% 0.0720 73.9)",
+          "oklch(45% 0.0847 73.9)",
+          "oklch(55% 0.0847 73.9)",
+          "oklch(65% 0.0763 73.9)",
+          "oklch(80% 0.0551 73.9)",
+          "oklch(95% 0.0212 73.9)"
+        ]
+      },
+      "ribbon-ink": {
+        "role": "semantic",
+        "displayName": "Ribbon ink",
+        "canonical": "#11131c",
+        "tonalRamp": [
+          "oklch(15% 0.0074 274.8)",
+          "oklch(25% 0.0121 274.8)",
+          "oklch(35% 0.0158 274.8)",
+          "oklch(45% 0.0186 274.8)",
+          "oklch(55% 0.0186 274.8)",
+          "oklch(65% 0.0167 274.8)",
+          "oklch(80% 0.0121 274.8)",
+          "oklch(95% 0.0047 274.8)"
+        ]
+      },
+      "page-ground": {
+        "role": "neutral",
+        "displayName": "Near-black ground",
+        "canonical": "#111114",
+        "tonalRamp": [
+          "oklch(15% 0.0024 285.8)",
+          "oklch(25% 0.0040 285.8)",
+          "oklch(35% 0.0052 285.8)",
+          "oklch(45% 0.0061 285.8)",
+          "oklch(55% 0.0061 285.8)",
+          "oklch(65% 0.0055 285.8)",
+          "oklch(80% 0.0040 285.8)",
+          "oklch(95% 0.0015 285.8)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "canonical": "#1b1c22",
+        "tonalRamp": [
+          "oklch(15% 0.0047 278.0)",
+          "oklch(25% 0.0076 278.0)",
+          "oklch(35% 0.0099 278.0)",
+          "oklch(45% 0.0117 278.0)",
+          "oklch(55% 0.0117 278.0)",
+          "oklch(65% 0.0105 278.0)",
+          "oklch(80% 0.0076 278.0)",
+          "oklch(95% 0.0029 278.0)"
+        ]
+      },
+      "surface-raised-tone": {
+        "role": "neutral",
+        "displayName": "Raised charcoal tone",
+        "canonical": "#26272e",
+        "tonalRamp": [
+          "oklch(15% 0.0052 279.1)",
+          "oklch(25% 0.0084 279.1)",
+          "oklch(35% 0.0110 279.1)",
+          "oklch(45% 0.0130 279.1)",
+          "oklch(55% 0.0130 279.1)",
+          "oklch(65% 0.0117 279.1)",
+          "oklch(80% 0.0084 279.1)",
+          "oklch(95% 0.0032 279.1)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Pale ink",
+        "canonical": "#e4e4ec",
+        "tonalRamp": [
+          "oklch(15% 0.0043 286.2)",
+          "oklch(25% 0.0070 286.2)",
+          "oklch(35% 0.0092 286.2)",
+          "oklch(45% 0.0108 286.2)",
+          "oklch(55% 0.0108 286.2)",
+          "oklch(65% 0.0097 286.2)",
+          "oklch(80% 0.0070 286.2)",
+          "oklch(95% 0.0027 286.2)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Ash ink",
+        "canonical": "#aeb0bd",
+        "tonalRamp": [
+          "oklch(15% 0.0074 279.0)",
+          "oklch(25% 0.0121 279.0)",
+          "oklch(35% 0.0158 279.0)",
+          "oklch(45% 0.0186 279.0)",
+          "oklch(55% 0.0186 279.0)",
+          "oklch(65% 0.0167 279.0)",
+          "oklch(80% 0.0121 279.0)",
+          "oklch(95% 0.0047 279.0)"
+        ]
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "Subtle divider",
+        "canonical": "rgba(255,255,255,.08)",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(35% 0.0000 0.0)",
+          "oklch(45% 0.0000 0.0)",
+          "oklch(55% 0.0000 0.0)",
+          "oklch(65% 0.0000 0.0)",
+          "oklch(80% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control border",
+        "canonical": "rgba(255,255,255,.28)",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(35% 0.0000 0.0)",
+          "oklch(45% 0.0000 0.0)",
+          "oklch(55% 0.0000 0.0)",
+          "oklch(65% 0.0000 0.0)",
+          "oklch(80% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "light-primary": {
+        "role": "primary",
+        "displayName": "WebNovel blue",
+        "canonical": "#3b66f5",
+        "tonalRamp": [
+          "oklch(15% 0.0877 266.4)",
+          "oklch(25% 0.1425 266.4)",
+          "oklch(35% 0.1864 266.4)",
+          "oklch(45% 0.2193 266.4)",
+          "oklch(55% 0.2193 266.4)",
+          "oklch(65% 0.1816 266.4)",
+          "oklch(80% 0.0939 266.4)",
+          "oklch(95% 0.0219 266.4)"
+        ]
+      },
+      "light-primary-text": {
+        "role": "primary",
+        "displayName": "Deep WebNovel blue",
+        "canonical": "#2246c4",
+        "tonalRamp": [
+          "oklch(15% 0.0800 265.9)",
+          "oklch(25% 0.1301 265.9)",
+          "oklch(35% 0.1701 265.9)",
+          "oklch(45% 0.2001 265.9)",
+          "oklch(55% 0.2001 265.9)",
+          "oklch(65% 0.1801 265.9)",
+          "oklch(80% 0.0932 265.9)",
+          "oklch(95% 0.0217 265.9)"
+        ]
+      },
+      "light-primary-ink": {
+        "role": "primary",
+        "displayName": "White fill ink",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(35% 0.0000 0.0)",
+          "oklch(45% 0.0000 0.0)",
+          "oklch(55% 0.0000 0.0)",
+          "oklch(65% 0.0000 0.0)",
+          "oklch(80% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "light-primary-soft": {
+        "role": "primary",
+        "displayName": "Soft WebNovel blue",
+        "canonical": "rgba(59,102,245,.12)",
+        "tonalRamp": [
+          "oklch(15% 0.0877 266.4)",
+          "oklch(25% 0.1425 266.4)",
+          "oklch(35% 0.1864 266.4)",
+          "oklch(45% 0.2193 266.4)",
+          "oklch(55% 0.2193 266.4)",
+          "oklch(65% 0.1816 266.4)",
+          "oklch(80% 0.0939 266.4)",
+          "oklch(95% 0.0219 266.4)"
+        ]
+      },
+      "light-exclude": {
+        "role": "semantic",
+        "displayName": "Light-mode coral",
+        "canonical": "#d92d4b",
+        "tonalRamp": [
+          "oklch(15% 0.0588 17.6)",
+          "oklch(25% 0.0956 17.6)",
+          "oklch(35% 0.1359 17.6)",
+          "oklch(45% 0.1737 17.6)",
+          "oklch(55% 0.2053 17.6)",
+          "oklch(65% 0.1847 17.6)",
+          "oklch(80% 0.1129 17.6)",
+          "oklch(95% 0.0242 17.6)"
+        ]
+      },
+      "light-exclude-text": {
+        "role": "semantic",
+        "displayName": "Deep coral",
+        "canonical": "#a81d38",
+        "tonalRamp": [
+          "oklch(15% 0.0583 17.1)",
+          "oklch(25% 0.0948 17.1)",
+          "oklch(35% 0.1347 17.1)",
+          "oklch(45% 0.1722 17.1)",
+          "oklch(55% 0.1722 17.1)",
+          "oklch(65% 0.1550 17.1)",
+          "oklch(80% 0.1120 17.1)",
+          "oklch(95% 0.0240 17.1)"
+        ]
+      },
+      "light-exclude-soft": {
+        "role": "semantic",
+        "displayName": "Soft light-mode coral",
+        "canonical": "rgba(217,45,75,.1)",
+        "tonalRamp": [
+          "oklch(15% 0.0588 17.6)",
+          "oklch(25% 0.0956 17.6)",
+          "oklch(35% 0.1359 17.6)",
+          "oklch(45% 0.1737 17.6)",
+          "oklch(55% 0.2053 17.6)",
+          "oklch(65% 0.1847 17.6)",
+          "oklch(80% 0.1129 17.6)",
+          "oklch(95% 0.0242 17.6)"
+        ]
+      },
+      "light-following": {
+        "role": "semantic",
+        "displayName": "Light-mode leaf green",
+        "canonical": "#1a8f50",
+        "tonalRamp": [
+          "oklch(15% 0.0363 153.5)",
+          "oklch(25% 0.0590 153.5)",
+          "oklch(35% 0.0839 153.5)",
+          "oklch(45% 0.1073 153.5)",
+          "oklch(55% 0.1378 153.5)",
+          "oklch(65% 0.1240 153.5)",
+          "oklch(80% 0.0896 153.5)",
+          "oklch(95% 0.0344 153.5)"
+        ]
+      },
+      "light-liked": {
+        "role": "semantic",
+        "displayName": "Light-mode petal pink",
+        "canonical": "#d6336c",
+        "tonalRamp": [
+          "oklch(15% 0.0576 5.2)",
+          "oklch(25% 0.0936 5.2)",
+          "oklch(35% 0.1330 5.2)",
+          "oklch(45% 0.1701 5.2)",
+          "oklch(55% 0.2010 5.2)",
+          "oklch(65% 0.1809 5.2)",
+          "oklch(80% 0.1202 5.2)",
+          "oklch(95% 0.0258 5.2)"
+        ]
+      },
+      "light-read-later": {
+        "role": "semantic",
+        "displayName": "Light-mode apricot",
+        "canonical": "#c77700",
+        "tonalRamp": [
+          "oklch(15% 0.0321 65.0)",
+          "oklch(25% 0.0522 65.0)",
+          "oklch(35% 0.0742 65.0)",
+          "oklch(45% 0.0949 65.0)",
+          "oklch(55% 0.1218 65.0)",
+          "oklch(65% 0.1296 65.0)",
+          "oklch(80% 0.0936 65.0)",
+          "oklch(95% 0.0331 65.0)"
+        ]
+      },
+      "light-page-ground": {
+        "role": "neutral",
+        "displayName": "Light ground",
+        "canonical": "#f2f2f2",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(35% 0.0000 0.0)",
+          "oklch(45% 0.0000 0.0)",
+          "oklch(55% 0.0000 0.0)",
+          "oklch(65% 0.0000 0.0)",
+          "oklch(80% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "Light surface",
+        "canonical": "#f4f4f7",
+        "tonalRamp": [
+          "oklch(15% 0.0016 286.3)",
+          "oklch(25% 0.0026 286.3)",
+          "oklch(35% 0.0034 286.3)",
+          "oklch(45% 0.0040 286.3)",
+          "oklch(55% 0.0040 286.3)",
+          "oklch(65% 0.0036 286.3)",
+          "oklch(80% 0.0026 286.3)",
+          "oklch(95% 0.0010 286.3)"
+        ]
+      },
+      "light-surface-raised-tone": {
+        "role": "neutral",
+        "displayName": "Raised light tone",
+        "canonical": "#e9e9ef",
+        "tonalRamp": [
+          "oklch(15% 0.0032 286.2)",
+          "oklch(25% 0.0052 286.2)",
+          "oklch(35% 0.0068 286.2)",
+          "oklch(45% 0.0080 286.2)",
+          "oklch(55% 0.0080 286.2)",
+          "oklch(65% 0.0072 286.2)",
+          "oklch(80% 0.0052 286.2)",
+          "oklch(95% 0.0020 286.2)"
+        ]
+      },
+      "light-text": {
+        "role": "neutral",
+        "displayName": "Dark ink",
+        "canonical": "rgba(18,18,23,.9)",
+        "tonalRamp": [
+          "oklch(15% 0.0041 285.4)",
+          "oklch(25% 0.0066 285.4)",
+          "oklch(35% 0.0086 285.4)",
+          "oklch(45% 0.0101 285.4)",
+          "oklch(55% 0.0101 285.4)",
+          "oklch(65% 0.0091 285.4)",
+          "oklch(80% 0.0066 285.4)",
+          "oklch(95% 0.0025 285.4)"
+        ]
+      },
+      "light-text-muted": {
+        "role": "neutral",
+        "displayName": "Muted dark ink",
+        "canonical": "rgba(18,18,23,.64)",
+        "tonalRamp": [
+          "oklch(15% 0.0041 285.4)",
+          "oklch(25% 0.0066 285.4)",
+          "oklch(35% 0.0086 285.4)",
+          "oklch(45% 0.0101 285.4)",
+          "oklch(55% 0.0101 285.4)",
+          "oklch(65% 0.0091 285.4)",
+          "oklch(80% 0.0066 285.4)",
+          "oklch(95% 0.0025 285.4)"
+        ]
+      },
+      "light-divider": {
+        "role": "neutral",
+        "displayName": "Light subtle divider",
+        "canonical": "rgba(18,18,23,.12)",
+        "tonalRamp": [
+          "oklch(15% 0.0041 285.4)",
+          "oklch(25% 0.0066 285.4)",
+          "oklch(35% 0.0086 285.4)",
+          "oklch(45% 0.0101 285.4)",
+          "oklch(55% 0.0101 285.4)",
+          "oklch(65% 0.0091 285.4)",
+          "oklch(80% 0.0066 285.4)",
+          "oklch(95% 0.0025 285.4)"
+        ]
+      },
+      "light-control-border": {
+        "role": "neutral",
+        "displayName": "Light control border",
+        "canonical": "rgba(18,18,23,.48)",
+        "tonalRamp": [
+          "oklch(15% 0.0041 285.4)",
+          "oklch(25% 0.0066 285.4)",
+          "oklch(35% 0.0086 285.4)",
+          "oklch(45% 0.0101 285.4)",
+          "oklch(55% 0.0101 285.4)",
+          "oklch(65% 0.0091 285.4)",
+          "oklch(80% 0.0066 285.4)",
+          "oklch(95% 0.0025 285.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "dialog-heading": {
+        "displayName": "Dialog heading",
+        "purpose": "Library heading; Contents shares its 20px size."
+      },
+      "panel-heading": {
+        "displayName": "Panel heading",
+        "purpose": "Settings title."
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "Book title in the StoryShelf Library."
+      },
+      "panel-body": {
+        "displayName": "Panel body",
+        "purpose": "Default copy in Settings, Library, and Contents."
+      },
+      "toolbar-body": {
+        "displayName": "Toolbar body",
+        "purpose": "Default text for browse and native library filters."
+      },
+      "button-label": {
+        "displayName": "Button label",
+        "purpose": "Standard action labels."
+      },
+      "input-text": {
+        "displayName": "Input text",
+        "purpose": "Standard field text and placeholders."
+      },
+      "chip-label": {
+        "displayName": "Chip label",
+        "purpose": "Tag and active-filter labels."
+      },
+      "badge-label": {
+        "displayName": "Badge label",
+        "purpose": "Compact counts and chapter indicators."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-dark",
+        "value": "0 12px 32px rgba(0,0,0,.5)",
+        "purpose": "Lift dialogs, settings, menus, and the cover action cluster in dark mode."
+      },
+      {
+        "name": "floating-light",
+        "value": "0 12px 32px rgba(18,18,23,.16)",
+        "purpose": "Lift dialogs, settings, menus, and the cover action cluster in light mode."
+      },
+      {
+        "name": "ribbon-edge",
+        "value": "drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 1px 2px rgba(0,0,0,.6))",
+        "purpose": "Keep the notched ribbon legible against cover art."
+      }
+    ],
+    "motion": [
+      {
+        "name": "standard-ease",
+        "value": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Ease shared control, cover action, meter, and ribbon color transitions."
+      },
+      {
+        "name": "control-feedback",
+        "value": "150ms",
+        "purpose": "Control color feedback, switch movement, and cover action reveal."
+      },
+      {
+        "name": "state-progress",
+        "value": "200ms",
+        "purpose": "Progress meter width and ribbon color transitions."
+      },
+      {
+        "name": "ribbon-drop",
+        "value": "320ms cubic-bezier(.05,.7,.1,1)",
+        "purpose": "Drop a newly added ribbon 14px into view after initial paint. Omit for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "library-compact-tabs",
+        "value": "1150px"
+      },
+      {
+        "name": "native-library-five-columns",
+        "value": "1100px"
+      },
+      {
+        "name": "browse-inline-margins",
+        "value": "1035px"
+      },
+      {
+        "name": "library-wrap-header",
+        "value": "960px"
+      },
+      {
+        "name": "native-library-four-columns",
+        "value": "860px"
+      },
+      {
+        "name": "browse-stack",
+        "value": "640px"
+      },
+      {
+        "name": "native-library-three-columns",
+        "value": "620px"
+      },
+      {
+        "name": "library-inline-cover",
+        "value": "500px"
+      },
+      {
+        "name": "native-library-two-columns",
+        "value": "430px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Outlined button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Secondary action with an outline.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/></svg>Reset</button>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-surface-2:#26272e;--ss-text-2:#aeb0bd;--ss-accent:#b4c5ff}\n.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ss-border-strong);border-radius:999px;background:transparent;color:var(--ss-text);font:600 13px/1 var(--ss-font);white-space:nowrap;cursor:pointer;transition:background-color .15s var(--ss-ease),border-color .15s var(--ss-ease),color .15s var(--ss-ease)}\n.ds-btn:hover{background:var(--ss-surface-2);border-color:var(--ss-text-2)}\n.ds-btn:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-btn:disabled{opacity:.45;cursor:default;background:transparent}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n@media (prefers-reduced-motion:reduce){.ds-btn{transition:none}}"
+    },
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled button for a primary action.",
+      "html": "<button class=\"ds-btn ds-btn--primary\" type=\"button\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg>Open library</button>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-surface-2:#26272e;--ss-text-2:#aeb0bd;--ss-accent:#b4c5ff;--ss-accent-ink:#0f1d47}\n.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ss-border-strong);border-radius:999px;background:transparent;color:var(--ss-text);font:600 13px/1 var(--ss-font);white-space:nowrap;cursor:pointer;transition:background-color .15s var(--ss-ease),border-color .15s var(--ss-ease),color .15s var(--ss-ease)}\n.ds-btn:hover{background:var(--ss-surface-2);border-color:var(--ss-text-2)}\n.ds-btn:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-btn:disabled{opacity:.45;cursor:default;background:transparent}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.ds-btn--primary{background:var(--ss-accent);border-color:transparent;color:var(--ss-accent-ink)}\n.ds-btn--primary:hover{background:var(--ss-accent);border-color:transparent;filter:brightness(1.08)}\n@media (prefers-reduced-motion:reduce){.ds-btn{transition:none}}"
+    },
+    {
+      "name": "Ghost icon button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Icon-only action with a quiet resting state.",
+      "html": "<button class=\"ds-btn ds-btn--ghost ds-btn--sm ds-btn--icon\" type=\"button\" aria-label=\"More actions\" title=\"More actions\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></button>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-surface-2:#26272e;--ss-text-2:#aeb0bd;--ss-accent:#b4c5ff}\n.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ss-border-strong);border-radius:999px;background:transparent;color:var(--ss-text);font:600 13px/1 var(--ss-font);white-space:nowrap;cursor:pointer;transition:background-color .15s var(--ss-ease),border-color .15s var(--ss-ease),color .15s var(--ss-ease)}\n.ds-btn:hover{background:var(--ss-surface-2);border-color:var(--ss-text-2)}\n.ds-btn:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-btn:disabled{opacity:.45;cursor:default;background:transparent}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.ds-btn--ghost{border-color:transparent}\n.ds-btn--sm{height:28px;padding:0 10px;font-size:12px}\n.ds-btn--icon{width:32px;padding:0}\n.ds-btn--icon.ds-btn--sm{width:28px}\n@media (prefers-reduced-motion:reduce){.ds-btn{transition:none}}"
+    },
+    {
+      "name": "Pressed negative button",
+      "kind": "button",
+      "refersTo": "button-danger-pressed",
+      "description": "Soft coral marks a pressed negative action outside the browse cover cluster.",
+      "html": "<button class=\"ds-btn ds-btn--danger ds-btn--sm ds-btn--icon\" type=\"button\" aria-label=\"Block\" title=\"Block\" aria-pressed=\"true\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/></svg></button>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-surface-2:#26272e;--ss-text-2:#aeb0bd;--ss-accent:#b4c5ff;--ss-accent-soft:#2e3a63;--ss-accent-text:#b4c5ff;--ss-danger-soft:#4a2730;--ss-danger-text:#ffb4ab}\n.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ss-border-strong);border-radius:999px;background:transparent;color:var(--ss-text);font:600 13px/1 var(--ss-font);white-space:nowrap;cursor:pointer;transition:background-color .15s var(--ss-ease),border-color .15s var(--ss-ease),color .15s var(--ss-ease)}\n.ds-btn:hover{background:var(--ss-surface-2);border-color:var(--ss-text-2)}\n.ds-btn:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-btn:disabled{opacity:.45;cursor:default;background:transparent}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.ds-btn--sm{height:28px;padding:0 10px;font-size:12px}\n.ds-btn--icon{width:32px;padding:0}\n.ds-btn--icon.ds-btn--sm{width:28px}\n.ds-btn[aria-pressed=\"true\"]{background:var(--ss-accent-soft);border-color:transparent;color:var(--ss-accent-text)}\n.ds-btn--danger[aria-pressed=\"true\"]{background:var(--ss-danger-soft);border-color:transparent;color:var(--ss-danger-text)}\n@media (prefers-reduced-motion:reduce){.ds-btn{transition:none}}"
+    },
+    {
+      "name": "Browse search",
+      "kind": "input",
+      "refersTo": "search-pill",
+      "description": "A filled pill filters the books on the current page.",
+      "html": "<label class=\"ds-search\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-input\" type=\"search\" placeholder=\"Search\" aria-label=\"Search title, author, or description\"></label>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-r-sm:8px;--ss-surface:#1b1c22;--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-text-2:#aeb0bd;--ss-accent:#b4c5ff;--ss-surface-2:#26272e}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.ds-input{box-sizing:border-box;height:32px;min-width:0;padding:0 10px;border:1px solid var(--ss-border-strong);border-radius:var(--ss-r-sm);background:var(--ss-surface);color:var(--ss-text);font:400 13px/1 var(--ss-font)}\n.ds-input::placeholder{color:var(--ss-text-2)!important;opacity:1}\n.ds-input:focus{border-color:var(--ss-accent)}\n.ds-input:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-search{position:relative;display:block;min-width:140px;max-width:320px}\n.ds-search .ds-icon{position:absolute;inset:8px auto auto 12px;color:var(--ss-text-2);pointer-events:none}\n.ds-search input{width:100%;border:0;border-radius:999px;background:var(--ss-surface-2);padding-inline-start:34px}\n@media (pointer:coarse){.ds-search input{font-size:16px}}"
+    },
+    {
+      "name": "Filter chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filled tags show neutral, included, and excluded states.",
+      "html": "<div class=\"ds-tag-row\" aria-label=\"Tags\"><button class=\"ds-chip\" type=\"button\">Action</button><button class=\"ds-chip\" type=\"button\" data-state=\"include\" aria-label=\"System: Included\">System</button><button class=\"ds-chip\" type=\"button\" data-state=\"exclude\" aria-label=\"Harem: Excluded\">Harem</button></div>",
+      "css": ":host{--ss-surface-2:#26272e;--ss-text-2:#aeb0bd;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-chip-hover:rgba(255,255,255,.08);--ss-text:#e4e4ec;--ss-accent:#b4c5ff;--ss-accent-ink:#0f1d47;--ss-danger:#ffb4ab;--ss-danger-ink:#410002}\n.ds-chip{box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border:0;border-radius:999px;background:var(--ss-surface-2);color:var(--ss-text-2);font:500 12px/1 var(--ss-font);cursor:pointer;transition:background-color .15s var(--ss-ease),color .15s var(--ss-ease)}\n.ds-chip:hover{background-image:linear-gradient(var(--ss-chip-hover),var(--ss-chip-hover));color:var(--ss-text)}\n.ds-chip[data-state=\"include\"]{background-color:var(--ss-accent);color:var(--ss-accent-ink)}\n.ds-chip[data-state=\"exclude\"]{background-color:var(--ss-danger);color:var(--ss-danger-ink);text-decoration:line-through}\n.ds-tag-row{display:flex;flex-wrap:wrap;gap:4px}\n.ds-chip:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n@media (prefers-reduced-motion:reduce){.ds-chip{transition:none}}"
+    },
+    {
+      "name": "Enable switch",
+      "kind": "input",
+      "refersTo": "switch",
+      "description": "The filled track and shifted thumb indicate that filters are enabled.",
+      "html": "<input class=\"ds-switch\" type=\"checkbox\" role=\"switch\" aria-label=\"Enable filters\" checked>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-accent:#b4c5ff;--ss-accent-ink:#0f1d47}\n.ds-switch{appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;border-radius:999px;background:var(--ss-border-strong);cursor:pointer;transition:background-color .15s var(--ss-ease)}\n.ds-switch::after{content:\"\";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s var(--ss-ease)}\n.ds-switch:checked{background:var(--ss-accent)}\n.ds-switch:checked::after{transform:translateX(14px);background:var(--ss-accent-ink)}\n.ds-switch:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n@media (prefers-reduced-motion:reduce){.ds-switch,.ds-switch::after{transition:none}}"
+    },
+    {
+      "name": "Library filters",
+      "kind": "nav",
+      "refersTo": "segmented-navigation",
+      "description": "Compact filter buttons switch the visible set of library books.",
+      "html": "<div class=\"ds-library-tabs\" role=\"group\" aria-label=\"Library filter\"><button class=\"ds-btn ds-btn--sm ds-btn--ghost\" type=\"button\" aria-pressed=\"true\">All <span class=\"ds-num\">4</span></button><button class=\"ds-btn ds-btn--sm ds-btn--ghost\" type=\"button\" aria-pressed=\"false\">Reading <span class=\"ds-num\">1</span></button><button class=\"ds-btn ds-btn--sm ds-btn--ghost\" type=\"button\" aria-pressed=\"false\">Read later <span class=\"ds-num\">1</span></button></div>",
+      "css": ":host{--ss-border-strong:rgba(255,255,255,.28);--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-surface-2:#26272e;--ss-text-2:#aeb0bd;--ss-accent:#b4c5ff;--ss-accent-soft:#2e3a63;--ss-accent-text:#b4c5ff;--ss-danger-soft:#4a2730;--ss-danger-text:#ffb4ab;--ss-r-md:12px}\n.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ss-border-strong);border-radius:999px;background:transparent;color:var(--ss-text);font:600 13px/1 var(--ss-font);white-space:nowrap;cursor:pointer;transition:background-color .15s var(--ss-ease),border-color .15s var(--ss-ease),color .15s var(--ss-ease)}\n.ds-btn:hover{background:var(--ss-surface-2);border-color:var(--ss-text-2)}\n.ds-btn:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-btn:disabled{opacity:.45;cursor:default;background:transparent}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.ds-btn--ghost{border-color:transparent}\n.ds-btn--sm{height:28px;padding:0 10px;font-size:12px}\n.ds-num{font-variant-numeric:tabular-nums}\n.ds-btn[aria-pressed=\"true\"]{background:var(--ss-accent-soft);border-color:transparent;color:var(--ss-accent-text)}\n.ds-btn--danger[aria-pressed=\"true\"]{background:var(--ss-danger-soft);border-color:transparent;color:var(--ss-danger-text)}\n.ds-library-tabs{box-sizing:border-box;display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:4px;border:0;border-radius:999px;background:var(--ss-surface-2)}\n.ds-library-tabs .ds-btn{gap:4px;padding-inline:8px}\n.ds-library-tabs .ds-num{font-weight:400;color:var(--ss-text-2)}\n@media (960px < width <= 1150px){.ds-library-tabs{gap:2px}.ds-library-tabs .ds-btn{gap:3px;padding-inline:5px;font-size:11px}}\n@media (max-width:960px){.ds-library-tabs{flex-wrap:wrap;overflow:visible;border-radius:var(--ss-r-md)}}\n@media (prefers-reduced-motion:reduce){.ds-btn{transition:none}}"
+    },
+    {
+      "name": "Library book card",
+      "kind": "card",
+      "refersTo": "library-card",
+      "description": "A cover, title, author, and chapter meter form one flat library card.",
+      "html": "<article class=\"ds-library-card\" id=\"ds-library-card\"><a class=\"ds-library-book\" href=\"#ds-library-card\"><span class=\"ds-library-cover\">No cover</span><h2 class=\"ds-library-title\">Shadow Slave</h2></a><p class=\"ds-library-author ds-muted\">Guiltythree</p><div class=\"ds-meter\" role=\"progressbar\" aria-label=\"Reading progress\" aria-valuemax=\"3276\" aria-valuenow=\"412\"><span style=\"width:12.58%\"></span></div><p class=\"ds-library-progress ds-muted ds-num\">Chapter 412 of 3276</p></article>",
+      "css": ":host{--ss-border:rgba(255,255,255,.08);--ss-accent:#b4c5ff;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-success:#a5d6a7;--ss-text-2:#aeb0bd;--ss-r-md:12px;--ss-surface-2:#26272e;--ss-text:#e4e4ec;--ss-font:Archivo,\"Nunito Sans\",system-ui,sans-serif;--ss-r-sm:8px}\n.ds-meter{display:block;height:4px;border-radius:999px;background:var(--ss-border);overflow:hidden}\n.ds-meter>span{display:block;height:100%;border-radius:inherit;background:var(--ss-accent);transition:width .2s var(--ss-ease)}\n.ds-meter[data-done=\"true\"]>span{background:var(--ss-success)}\n.ds-muted{color:var(--ss-text-2)}\n.ds-num{font-variant-numeric:tabular-nums}\n.ds-library-card{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border:0;border-radius:var(--ss-r-md);background:var(--ss-surface-2);color:var(--ss-text);font:14px/1.4 var(--ss-font)}\n.ds-library-card :is(h2,p){margin:0}\n.ds-library-book{display:block;color:inherit;text-decoration:none;min-width:0}\n.ds-library-book:hover .ds-library-title{text-decoration:underline}\n.ds-library-book:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}\n.ds-library-cover{display:grid;place-items:center;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:var(--ss-r-sm);background:var(--ss-surface-2);color:var(--ss-text-2);font-size:12px}\n.ds-library-card .ds-library-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:8px;font:600 14px/1.35 var(--ss-font)}\n.ds-library-author,.ds-library-progress{font-size:12px}\n.ds-library-author{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.ds-library-card .ds-meter{margin-top:auto}\n@media (prefers-reduced-motion:reduce){.ds-meter>span{transition:none}}"
+    },
+    {
+      "name": "Bookmark ribbon",
+      "kind": "custom",
+      "refersTo": "ribbon-reading",
+      "description": "The cover edge carries one ribbon with a visible mark and a screen-reader label.",
+      "html": "<div class=\"ds-ribbon-examples\"><div class=\"ds-ribbon-cover\"><span class=\"ds-ribbon\" data-kind=\"reading\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg><span class=\"ds-visually-hidden\">Reading</span></span></div><div class=\"ds-ribbon-cover\"><span class=\"ds-ribbon\" data-kind=\"follow\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg><span class=\"ds-visually-hidden\">Following</span></span></div><div class=\"ds-ribbon-cover\"><span class=\"ds-ribbon\" data-kind=\"like\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg><span class=\"ds-visually-hidden\">Liked</span></span></div><div class=\"ds-ribbon-cover\"><span class=\"ds-ribbon\" data-kind=\"later\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg><span class=\"ds-visually-hidden\">Read later</span></span></div></div>",
+      "css": ":host{--ss-rib-ink:#11131c;--ss-ease:cubic-bezier(.2,.8,.2,1);--ss-rib-reading:#b4c5ff;--ss-rib-follow:#a5d6a7;--ss-rib-like:#ffb1c8;--ss-rib-later:#ffd59e;--ss-r-sm:8px;--ss-surface-2:#26272e}\n.ds-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.ds-ribbon{position:absolute;z-index:2;inset-block-start:0;inset-inline-end:12px;box-sizing:border-box;display:flex;justify-content:center;width:20px;height:26px;padding-block-start:8px;background:var(--ss-ribbon);color:var(--ss-rib-ink);filter:drop-shadow(0 0 1px rgba(0,0,0,.8)) drop-shadow(0 1px 2px rgba(0,0,0,.6));pointer-events:none;transition:background-color .2s var(--ss-ease)}\n.ds-ribbon::after{content:\"\";position:absolute;inset-block-start:100%;inset-inline:0;border-inline:10px solid var(--ss-ribbon);border-block-end:7px solid transparent;transition:border-color .2s var(--ss-ease)}\n.ds-ribbon .ds-icon{width:12px;height:12px;stroke-width:2.4}\n.ds-ribbon[data-drop]{animation:ds-ribbon-drop .32s cubic-bezier(.05,.7,.1,1)}\n@keyframes ds-ribbon-drop{from{transform:translateY(-14px);opacity:0}}\n.ds-visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}\n.ds-ribbon[data-kind=\"reading\"]{--ss-ribbon:var(--ss-rib-reading)}\n.ds-ribbon[data-kind=\"follow\"]{--ss-ribbon:var(--ss-rib-follow)}\n.ds-ribbon[data-kind=\"like\"]{--ss-ribbon:var(--ss-rib-like)}\n.ds-ribbon[data-kind=\"later\"]{--ss-ribbon:var(--ss-rib-later)}\n.ds-ribbon-examples{display:flex;flex-wrap:wrap;gap:4px}\n.ds-ribbon-cover{position:relative;width:64px;aspect-ratio:3/4;overflow:hidden;border-radius:var(--ss-r-sm);background:var(--ss-surface-2)}\n@media (prefers-reduced-motion:reduce){.ds-ribbon,.ds-ribbon::after,.ds-ribbon[data-drop]{transition:none;animation:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bookmark Shelf",
+    "overview": "A book you have a relationship with wears a ribbon. The ribbon carries that relationship on the cover, where it is visible while you scan. The cover remains the strongest image on the card.\n\nStoryShelf uses Material 3–inspired tonal surfaces against WebNovel's ground. Small filled controls and short labels keep the surrounding UI quiet. WebNovel's header, genre rail, native ADD and READ actions, and cover artwork are host UI, even where StoryShelf adapts their styling.",
+    "keyCharacteristics": [
+      "Cover-first cards with one bookmark ribbon for reading state.",
+      "Dark-first tonal containers with a matching light palette.",
+      "Short rows of pill controls, with SVG icons and visible keyboard focus."
+    ],
+    "rules": [
+      {
+        "name": "The State Before Decoration Rule",
+        "body": "Reserve the saturated fills for primary actions and actual states. Pair tag exclusion with a strike on the tag or an explicit Exclude label in the active filter row.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Counts Rule",
+        "body": "Give changing counts tabular numerals so they hold their place beside labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Layer Rule",
+        "body": "Keep browse and library cards flat. Use an offset shadow for a floating surface rather than adding an outline to the same layer.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use one ribbon with its matching SVG mark and accessible label for each marked cover.",
+      "Do use the filled 24px tag chips and place 28px active filter chips on their own line.",
+      "Do keep the 2px accent focus outline visible on shared controls.",
+      "Do reuse the shared `--ss-*` roles in document and shadow-root surfaces."
+    ],
+    "donts": [
+      "Don't pin a permanent action bar to every desktop cover. Reveal actions on hover or focus and keep them available on coarse pointers.",
+      "Don't outline neutral tag chips or flat browse cards. Use the two container tones for separation.",
+      "Don't use color alone to identify a bookmark state. Keep the book, bell, heart, or clock mark.",
+      "Don't treat WebNovel's shell, native actions, or cover art as StoryShelf components."
+    ]
+  }
+}

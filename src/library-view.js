@@ -5,7 +5,7 @@
   const storage = globalThis.WebnovelExtensionStorage;
   const refresh = globalThis.WebnovelExtensionFollowRefresh;
   const { sync } = globalThis.WebnovelExtensionLibrarySync;
-  const { button, icon } = globalThis.StoryShelfUI;
+  const { button, icon, paintRibbon } = globalThis.StoryShelfUI;
   const P = 'ss-library-';
   const TABS = [
     ['all', 'All', () => true],
@@ -96,7 +96,10 @@
     retry.dataset.action = 'retry';
     retry.hidden = true;
 
-    const actions = add(card, 'div', `${P}actions`);
+    // Shown over the cover on hover or focus, like the browse cards; the ribbon carries the state at rest.
+    const actions = add(card, 'div', `${P}actions ss-surface`);
+    actions.setAttribute('role', 'toolbar');
+    actions.setAttribute('aria-label', 'Book actions');
     const marks = MARKS.map(([mark, label]) => {
       const control = actions.appendChild(button(label, { iconName: mark, iconOnly: true, size: 'sm', pressed: false,
         variant: mark === 'like' ? undefined : 'danger' }));
@@ -117,7 +120,7 @@
     more.setAttribute('aria-expanded', 'false');
     const remove = menu.appendChild(button('Remove', { iconName: 'trash', size: 'sm', variant: 'ghost' }));
     remove.dataset.action = 'remove';
-    return { card, link, cover, title, author, meter, fill, caption, badge, retry, marks, follow, readLater, more, menu, remove };
+    return { card, link, picture, cover, title, author, meter, fill, caption, badge, retry, marks, follow, readLater, more, menu, remove };
   }
 
   function paintCard(record, id, book) {
@@ -155,6 +158,20 @@
     for (const control of record.marks) setAttr(control, 'aria-pressed', String(control.dataset.mark === book.mark));
     setAttr(record.follow, 'aria-pressed', String(book.followed));
     setAttr(record.readLater, 'aria-pressed', String(book.readLater));
+    const kind = state.ribbonKind(book);
+    if (kind !== (record.ribbon?.dataset.kind ?? null)) {
+      if (!kind) {
+        record.ribbon.remove();
+        record.ribbon = null;
+      } else {
+        if (!record.ribbon) {
+          record.ribbon = add(record.picture, 'span', 'ss-ribbon');
+          // Drop in only when the reader changes a book, not when the dialog first paints.
+          if (previous) record.ribbon.dataset.drop = '';
+        }
+        paintRibbon(record.ribbon, kind);
+      }
+    }
   }
 
   function closeMenu(current, restoreFocus = false) {
@@ -339,36 +356,43 @@
     .${P}dialog::backdrop{background:color-mix(in srgb,var(--ss-bg) 65%,transparent);overflow:hidden;overscroll-behavior:contain}
     .${P}dialog [hidden]{display:none!important}
     .${P}dialog :is(h1,h2,p){margin:0}
-    .${P}header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:12px 92px 12px 16px;border-bottom:1px solid var(--ss-border);background:var(--ss-surface)}
+    .${P}header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:12px 92px 12px 16px;background:var(--ss-surface)}
     .${P}header h1{font-size:20px;font-weight:700;margin-inline-end:4px}
     .${P}header-actions{position:absolute;inset-block-start:14px;inset-inline-end:16px}
     .${P}tabs,.${P}follow-tools,.${P}actions,.${P}header-actions{display:flex;align-items:center;gap:4px}
-    .${P}tabs{box-sizing:border-box;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:4px;border:1px solid var(--ss-border);border-radius:999px;background:var(--ss-surface-2)}
+    .${P}tabs{box-sizing:border-box;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:4px;border:0;border-radius:999px;background:var(--ss-surface-2)}
     .${P}tabs .ss-btn{gap:4px;padding-inline:8px}
     .${P}tabs .ss-num{font-weight:400;color:var(--ss-text-2)}
     .${P}search{position:relative;flex:1 0 108px}
-    .${P}search .ss-icon{position:absolute;inset:8px auto auto 8px;color:var(--ss-text-2);pointer-events:none}
-    .${P}search > input{width:100%;padding-inline-start:32px}
+    .${P}search .ss-icon{position:absolute;inset:8px auto auto 12px;color:var(--ss-text-2);pointer-events:none}
+    .${P}search > input{width:100%;padding-inline-start:36px;border-radius:999px}
+    .${P}header > select{border-radius:999px}
     .${P}follow-tools{gap:8px;flex-wrap:wrap;padding:12px 16px 0}
     .${P}grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(206px,100%),1fr));gap:16px;padding:16px}
-    .${P}card{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border:1px solid var(--ss-border);border-radius:var(--ss-r-md);background:var(--ss-surface);color:var(--ss-text)}
+    @media (min-width:641px){html[data-ss-cols] .${P}grid{grid-template-columns:repeat(var(--ss-cols),minmax(0,1fr))}}
+    .${P}card{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border:0;border-radius:var(--ss-r-lg);background:var(--ss-surface-2);color:var(--ss-text)}
     .${P}book{display:block;color:inherit;text-decoration:none;min-width:0}
     .${P}book:hover .${P}title{text-decoration:underline}
     .${P}book:focus-visible{outline:2px solid var(--ss-accent);outline-offset:2px}
     .${P}picture{position:relative}
-    .${P}picture .ss-badge{position:absolute;top:8px;left:8px}
-    .${P}cover{display:grid;place-items:center;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:var(--ss-r-sm);background:var(--ss-surface-2);color:var(--ss-text-2);font-size:12px}
+    .${P}picture .ss-badge{position:absolute;bottom:8px;left:8px}
+    .${P}cover{display:grid;place-items:center;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:var(--ss-r-md);background:var(--ss-surface);color:var(--ss-text-2);font-size:12px}
     .${P}cover img{display:block;width:100%;height:100%;object-fit:cover}
     .${P}dialog .${P}title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:8px;font:600 14px/1.35 var(--ss-font)}
     .${P}author,.${P}progress,.${P}follow-status{font-size:12px}
     .${P}author{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .${P}card .ss-meter{margin-top:auto}
     .${P}card > .ss-btn{align-self:start}
-    .${P}actions{position:relative;flex-wrap:wrap;margin-top:4px}
-    .${P}actions > [data-action="more"]{margin-inline-start:auto}
-    .${P}menu{position:absolute;z-index:1;inset:auto 0 calc(100% + 4px) auto;padding:4px}
+    .${P}actions{position:absolute;z-index:3;inset:16px auto auto 16px;gap:2px;padding:2px;border:0;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .15s var(--ss-ease)}
+    .${P}card:is(:hover,:focus-within) > .${P}actions{opacity:1;pointer-events:auto}
+    .${P}actions > .ss-btn{border-color:transparent}
+    .${P}actions > .ss-btn[aria-pressed="true"]{background:var(--ss-accent);color:var(--ss-accent-ink)}
+    .${P}actions > .ss-btn--danger[aria-pressed="true"]{background:var(--ss-danger);color:var(--ss-danger-ink)}
+    .${P}menu{position:absolute;z-index:1;inset:calc(100% + 4px) 0 auto auto;padding:4px}
     .${P}menu button{color:var(--ss-danger-text)}
     .${P}grid:empty{display:none}
+    @media (pointer:coarse){.${P}actions{opacity:1;pointer-events:auto}}
+    @media (prefers-reduced-motion:reduce){.${P}actions{transition:none}}
     .${P}empty{display:grid;justify-items:start;gap:8px;padding:24px 16px}
     .${P}dialog .${P}sync-status:not(:empty){padding:12px 16px 0}
     .${P}skeleton :is(.${P}title,.${P}progress){height:16px;border-radius:var(--ss-r-sm);background:var(--ss-surface-2)}
@@ -387,8 +411,12 @@
     @media (max-width:500px){
       .${P}card{--ss-library-thumb:clamp(64px,20vw,88px);position:relative;min-height:calc(var(--ss-library-thumb) * 4 / 3 + 16px);padding-inline-start:calc(var(--ss-library-thumb) + 16px)}
       .${P}picture,.${P}skeleton > .${P}cover{position:absolute;inset:8px auto auto 8px;width:var(--ss-library-thumb)}
-      .${P}picture .ss-badge{inset:4px auto auto 4px;max-width:calc(100% - 8px);height:auto;min-height:20px;padding:4px;text-align:center;line-height:1.15}
+      .${P}picture .ss-badge{inset:auto auto 4px 4px;max-width:calc(100% - 8px);height:auto;min-height:20px;padding:4px;text-align:center;line-height:1.15}
+      .${P}picture .ss-ribbon{inset-inline-end:4px;width:14px;height:17px;padding-block-start:4px}
+      .${P}picture .ss-ribbon::after{border-inline-width:7px;border-block-end-width:5px}
+      .${P}picture .ss-ribbon .ss-icon{width:9px;height:9px}
       .${P}dialog .${P}title{margin-top:0}
+      .${P}actions{position:static;opacity:1;pointer-events:auto;align-self:start;margin-top:4px;background:none}
     }
   `;
 

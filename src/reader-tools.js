@@ -15,7 +15,7 @@ html.ss-reader-no-comments :is(.cha-page .para-comment,.cha-page .para-comment_n
 .cha-header .ss-reader-contents {float:left;margin-inline-end:8px;background:var(--ss-accent-soft);color:var(--ss-accent-text);font-size:12px}
 .cha-header .ss-reader-contents:hover {background:var(--ss-surface-2)}
 body > .ss-reader-contents {position:fixed;inset:64px 16px auto auto;z-index:10}
-.ss-reader-toc {position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(680px,calc(100% - 32px));max-height:min(84dvh,760px);padding:0;overflow:hidden;font:400 14px/1.4 var(--ss-font);overscroll-behavior:contain}
+.ss-reader-toc {position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(680px,calc(100% - 32px));max-height:min(84dvh,760px);padding:0;overflow:hidden;border:0;border-radius:var(--ss-r-lg);font:400 14px/1.4 var(--ss-font);overscroll-behavior:contain}
 .ss-reader-toc[open] {display:flex;flex-direction:column}
 .ss-reader-toc::backdrop {background:color-mix(in srgb,var(--ss-bg) 72%,transparent);overflow:hidden;overscroll-behavior:contain}
 .ss-reader-toc :is(.ss-reader-toc-head,.ss-reader-toc-search,.ss-reader-toc-foot) {display:flex;align-items:center;gap:12px;padding:12px 16px}
@@ -23,24 +23,26 @@ body > .ss-reader-contents {position:fixed;inset:64px 16px auto auto;z-index:10}
 .ss-reader-toc-head h1 {margin:0;font-size:20px}
 .ss-reader-toc-head p {margin:4px 0 0;overflow-wrap:anywhere}
 .ss-reader-toc-head button {flex:none}
-.ss-reader-toc-search {border-block:1px solid var(--ss-border)}
-.ss-reader-toc-search .ss-input {flex:1}
+.ss-reader-toc-search {padding-block:0 12px!important}
+.ss-reader-toc-field {position:relative;flex:1;display:flex}
+.ss-reader-toc-field .ss-icon {position:absolute;inset:8px auto auto 12px;color:var(--ss-text-2);pointer-events:none}
+.ss-reader-toc-field .ss-input {flex:1;padding-inline-start:36px;border-radius:999px}
 .ss-reader-toc-status {font-size:12px;text-align:end}
 .ss-reader-toc-list {min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 8px;scrollbar-gutter:stable;scroll-padding-block-start:40px}
-.ss-reader-toc-volume + .ss-reader-toc-volume {border-top:1px solid var(--ss-border)}
-.ss-reader-toc-volume summary {position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 8px;background:var(--ss-surface);color:var(--ss-text);font-weight:600;cursor:pointer}
+.ss-reader-toc-volume + .ss-reader-toc-volume {margin-top:4px}
+.ss-reader-toc-volume summary {position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 8px;border-radius:var(--ss-r-sm);background:var(--ss-surface-2);color:var(--ss-text);font-weight:600;cursor:pointer}
 .ss-reader-toc-volume summary::-webkit-details-marker {display:none}
 .ss-reader-toc-volume:not([open]) .ss-icon {rotate:-90deg}
 .ss-reader-toc-volume summary > :last-child {margin-inline-start:auto;flex:none;font-size:12px;font-weight:400}
-.ss-reader-toc-list ol {list-style:none;margin:0;padding:0 0 8px}
-.ss-reader-toc-list a {display:grid;grid-template-columns:4ch minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px;padding:4px 8px;color:var(--ss-text);border-radius:var(--ss-r-sm);text-decoration:none;overflow-wrap:anywhere}
+.ss-reader-toc-list ol {list-style:none;margin:0;padding:4px 0 8px}
+.ss-reader-toc-list a {display:grid;grid-template-columns:4ch minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px;padding:4px 8px;color:var(--ss-text);border-radius:999px;text-decoration:none;overflow-wrap:anywhere}
 .ss-reader-toc-list a > .ss-num {text-align:end}
 .ss-reader-toc-chapter {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .ss-reader-toc-list a:hover {background:var(--ss-surface-2)}
-.ss-reader-toc-list a[aria-current=page] {background:var(--ss-accent-soft)}
+.ss-reader-toc-list a[aria-current=page] {background:var(--ss-accent-soft);color:var(--ss-accent-text)}
 .ss-reader-toc-list :is(a,summary):focus-visible {outline:2px solid var(--ss-accent);outline-offset:-2px}
 .ss-reader-toc-message {padding:24px 8px;text-align:center}
-.ss-reader-toc-foot {justify-content:flex-end;border-top:1px solid var(--ss-border);font-size:12px}
+.ss-reader-toc-foot {justify-content:flex-end;font-size:12px}
 .ss-reader-toc-foot a {color:var(--ss-accent-text)}
 .ss-reader-toc [hidden] {display:none}
   `);
@@ -175,8 +177,10 @@ body > .ss-reader-contents {position:fixed;inset:64px 16px auto auto;z-index:10}
     input.spellcheck = false;
     const status = element('span', 'ss-muted ss-num ss-reader-toc-status');
     status.setAttribute('role', 'status');
+    const field = element('div', 'ss-reader-toc-field');
+    field.append(globalThis.StoryShelfUI.icon('search'), input);
     const search = element('div', 'ss-reader-toc-search');
-    search.append(input, status);
+    search.append(field, status);
     const list = element('div', 'ss-reader-toc-list');
     const message = element('p', 'ss-muted ss-reader-toc-message');
     message.setAttribute('role', 'status');

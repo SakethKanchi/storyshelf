@@ -77,11 +77,13 @@ html.ss-grid .j_bookList > :is(ul[data-ss-list="tags"],.ss-filterbar) {
   width:min(100% - 32px,1160px)!important;margin-inline:auto;
 }
 html.ss-grid .j_bookList > ul[data-ss-list="tags"] {padding-inline:0}
+${[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `html[data-ss-cols="${n}"]{--ss-cols:${n}}`).join('')}
+@media (min-width:641px) {${grid.replace('html.ss-grid', 'html.ss-grid[data-ss-cols]')} {grid-template-columns:repeat(var(--ss-cols),minmax(0,1fr))}}
 ${grid}::before,${grid}::after {content:none}
 ${grid} > :not([data-ss-card]) {grid-column:1/-1}
 ${grid} > [data-ss-card] {
   box-sizing:border-box;width:auto!important;height:auto!important;min-width:0;margin:0!important;padding:12px!important;
-  background:var(--ss-surface);border:1px solid var(--ss-border);border-radius:var(--ss-r-md);
+  background:var(--ss-surface);border:0;border-radius:var(--ss-r-lg);
 }
 ${grid} > [data-ss-card] > :is(.pr,.g_book_item) {height:auto!important;min-height:0;padding:0!important}
 ${grid} [data-ss-card] :is(span:has(> .g_thumb),.g_thumb) {
@@ -113,6 +115,9 @@ ${grid} [data-ss-card] .g_tags:not(:has(.ss-tag-pair)) {height:auto;white-space:
     root.classList.toggle('ss-wide', active && !!settings.wideLayout);
     root.classList.toggle('ss-grid', active && !!settings.cardGrid && gridPage);
     root.classList.toggle('ss-cleanup', active && !!settings.cleanup);
+    const columns = active ? Number(settings.gridColumns) || 0 : 0;
+    if (columns > 0) root.dataset.ssCols = String(columns);
+    else delete root.dataset.ssCols;
 
     if (dark) {
       if (!darkReaderLock && !document.querySelector('meta[name="darkreader-lock"]')) {

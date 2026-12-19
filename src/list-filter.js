@@ -420,7 +420,6 @@
       :is(p,div):has(> .ss-tag-pair) > a:not([data-ss-native-tag]) { flex:none; }
       [data-ss-card] .ss-tag-pair { display:inline-flex; flex:none; align-items:center; white-space:nowrap; overflow:visible;
         height:24px; max-width:none; padding:0; margin:0; border:0; background:transparent; }
-      .ss-tag-pair .ss-chip:not([data-state="include"],[data-state="exclude"]) { color:var(--ss-brand); }
       html:not(.ss-grid) [data-ss-card="stories"]:has(.ss-tag-pair) > div[style*="height"] { min-height:136px; height:auto !important; }
     `);
     unwatch = watchCards(page, applyCards);

@@ -68,8 +68,11 @@
       (cover || row.card).appendChild(element);
       badges.set(row, element);
     }
-    const text = `Chapter ${progressText(book.chapter, book.totalChapters)}`;
+    const label = `Chapter ${progressText(book.chapter, book.totalChapters)}`;
+    // Ranking thumbnails are about 50px wide, so they show the bare chapter number.
+    const text = row.card.closest('.j_rank_wrapper') ? String(book.chapter) : label;
     if (element.textContent !== text) element.textContent = text;
+    if (element.title !== label) element.title = label;
   }
 
   function renderCards(nextRows, added, removed) {

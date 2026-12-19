@@ -3,8 +3,8 @@
 
   const state = globalThis.WebnovelBookState;
   const storage = globalThis.WebnovelExtensionStorage;
-  const { TITLE_LINK, linkId, watchCards, detailHeading, detailRow, authorLink } = globalThis.WebnovelExtensionPageLayouts;
-  const { button: kitButton, icon } = globalThis.StoryShelfUI;
+  const { TITLE_LINK, linkId, watchCards, detailHeading, detailRow, authorLink, coverLink } = globalThis.WebnovelExtensionPageLayouts;
+  const { button: kitButton, icon, paintRibbon: fillRibbon } = globalThis.StoryShelfUI;
   const STYLE_ID = 'storyshelf-mark-controls';
   const ADD = 'a.g_bt_add_lib, .j_add_to_library';
   const ACTIONS = [['like', 'Like'], ['dislike', 'Not for me'], ['block', 'Block'], ['readLater', 'Read later']];
@@ -23,9 +23,15 @@
       .ss-book-byline { gap:8px; }
       .ss-book-byline address { margin:0; }
       .ss-book-byline address > div { font:500 13px/1.4 var(--ss-font); }
-      .ss-card-marks { position:absolute; z-index:3; inset-block-start:4px; inset-inline-end:4px; padding:4px;
-        opacity:0; pointer-events:none; transition:opacity .15s var(--ss-ease); }
-      [data-ss-mark-host]:is(:hover,:focus-within) > .ss-card-marks, .ss-card-marks[data-marked] { opacity:1; pointer-events:auto; }
+      .ss-card-marks { position:absolute; z-index:3; inset-block-start:16px; inset-inline-start:16px; gap:2px; padding:2px;
+        border:0; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .15s var(--ss-ease); }
+      .ss-card-marks > .ss-btn[aria-pressed="true"] { background:var(--ss-accent); color:var(--ss-accent-ink); }
+      .ss-card-marks > .ss-btn--danger[aria-pressed="true"] { background:var(--ss-danger); color:var(--ss-danger-ink); }
+      [data-ss-mark-host]:is(:hover,:focus-within) > .ss-card-marks { opacity:1; pointer-events:auto; }
+      :where(a,.g_thumb):has(> .ss-ribbon):not(.pa) { position:relative; }
+      .j_rank_wrapper .ss-ribbon { inset-inline-end:3px; width:14px; height:17px; padding-block-start:4px; }
+      .j_rank_wrapper .ss-ribbon::after { border-inline-width:7px; border-block-end-width:5px; }
+      .j_rank_wrapper .ss-ribbon .ss-icon { width:9px; height:9px; stroke-width:3; }
       .j_rank_wrapper > [data-ss-mark-host] > :is(.ml8,.f1) { min-width:0; }
       .j_rank_wrapper > [data-ss-mark-host] > .ss-card-marks { position:static; align-self:flex-start; flex:none; margin-inline-start:8px; }
       :is(${ADD}):has(+ .ss-add-options), .ss-add-options .ss-add-trigger {
@@ -46,7 +52,7 @@
         margin-block-start:4px; }
       .ss-add-menu > .ss-btn { display:flex; justify-content:flex-start; width:100%; }
       .ss-read-later-check { display:inline-flex; margin-inline-start:auto; }
-      @media (any-pointer:coarse) { .ss-card-marks { opacity:1; pointer-events:auto; } }
+      @media (pointer:coarse) { .ss-card-marks { opacity:1; pointer-events:auto; } }
       @media (prefers-reduced-motion:reduce) { .ss-card-marks { transition:none; } }
     `);
   }
@@ -81,17 +87,34 @@
     else check.setAttribute('hidden', '');
   }
 
+  function paintRibbon(entry, kind) {
+    if (entry.ribbonKind === kind) return;
+    const firstPaint = entry.ribbonKind === undefined;
+    entry.ribbonKind = kind;
+    if (!kind) {
+      entry.ribbon?.remove();
+      entry.ribbon = null;
+      return;
+    }
+    if (!entry.ribbon) {
+      entry.ribbon = document.createElement('span');
+      entry.ribbon.className = 'ss-ribbon';
+      // Drop in only when the reader marks a book, never for every card on page load.
+      if (!firstPaint) entry.ribbon.dataset.drop = '';
+      const link = coverLink(entry.card);
+      (link?.querySelector('.g_thumb') || link || entry.card).appendChild(entry.ribbon);
+    }
+    fillRibbon(entry.ribbon, kind);
+  }
+
   function paint(entry) {
     const book = books[entry.id];
+    if (entry.card) paintRibbon(entry, state.ribbonKind(book));
     const mark = book?.mark || null;
     const followed = !!book?.followed;
     const readLater = !!book?.readLater;
     const authorBlocked = !!entry.author && blockedAuthors.some((author) => author.id === entry.author.id);
     if (entry.mark === mark && entry.followed === followed && entry.readLater === readLater && entry.authorBlocked === authorBlocked) return;
-    if (entry.card && (!!entry.mark || !!entry.readLater) !== (!!mark || readLater)) {
-      if (mark || readLater) entry.bar.dataset.marked = '';
-      else delete entry.bar.dataset.marked;
-    }
     entry.mark = mark;
     entry.followed = followed;
     entry.readLater = readLater;
@@ -247,6 +270,7 @@
   function unmount(entry) {
     if (entry.card) {
       entry.bar.remove();
+      entry.ribbon?.remove();
       delete entry.card.dataset.ssMarkHost;
     } else {
       entry.split?.remove();

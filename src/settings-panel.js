@@ -14,6 +14,7 @@
     ['reader-width', 'readerWidth', 320, 3000],
     ['reader-font-size', 'readerFontSize', 10, 48],
     ['reader-line-height', 'readerLineHeight', 1, 3],
+    ['grid-columns', 'gridColumns', 2, 10],
   ];
   let host, root, opener;
   let unblocking = Promise.resolve();
@@ -188,6 +189,7 @@
   function close() {
     host?.remove();
     host = root = null;
+    for (const entry of document.querySelectorAll('.ss-header-settings')) entry.setAttribute('aria-expanded', 'false');
     if (opener?.isConnected) opener.focus();
     opener = null;
   }
@@ -198,6 +200,9 @@
     const panel = host = document.createElement('div');
     host.id = 'storyshelf-settings-host';
     host.className = 'ss-settings-host';
+    // Opens below the site header so the header button stays clickable and can close it again.
+    const header = document.querySelector('.g_header, .cha-header')?.getBoundingClientRect();
+    if (header?.bottom > 0) host.style.setProperty('--ss-panel-top', `${Math.round(header.bottom) + 8}px`);
     root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>${ui.css}${assets.css}</style>${assets.html}`;
 
@@ -222,8 +227,11 @@
     bindSiteAndSwitches(settings);
     bindReader(settings);
     document.documentElement.appendChild(host);
+    for (const entry of document.querySelectorAll('.ss-header-settings')) entry.setAttribute('aria-expanded', 'true');
     closeButton.focus();
   }
+
+  const toggle = () => (host ? close() : open());
 
   const HEADER_LIBRARY = '.g_header .fr > a.g_hd_link[href="/library"], .cha-header .cha-hd-sd > a.g_hd_link[href="/library"]';
   function mountHeaderButton() {
@@ -235,16 +243,17 @@
       entry.className = 'ss-header-settings g_hd_link fl';
       entry.title = 'StoryShelf settings';
       entry.setAttribute('aria-haspopup', 'dialog');
+      entry.setAttribute('aria-expanded', String(!!host));
       entry.appendChild(document.createElement('strong')).textContent = 'StoryShelf';
-      entry.addEventListener('click', () => (host ? close() : open()));
+      entry.addEventListener('click', toggle);
       library.after(entry);
     }
   }
 
   globalThis.WebnovelExtensionAddStyle?.('storyshelf-header-settings',
     '.ss-header-settings{border:0;background:none;color:inherit;font-family:inherit;cursor:pointer}.cha-header .ss-header-settings{margin-inline-end:16px}');
-  globalThis.StoryShelfSettings = Object.freeze({ open, close });
+  globalThis.StoryShelfSettings = Object.freeze({ open, close, toggle });
   // Kept on every page, including when StoryShelf is turned off, so it can be turned back on.
   globalThis.WebnovelExtensionOnRuntime?.(mountHeaderButton);
-  if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('StoryShelf settings', open);
+  if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('StoryShelf settings', toggle);
 })();

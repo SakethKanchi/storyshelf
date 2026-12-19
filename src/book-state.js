@@ -124,8 +124,18 @@
     return isWanted(book) ? book : null;
   }
 
+  // One ribbon per book, by precedence: reading, following, liked, read later. Not for me and blocked get none.
+  function ribbonKind(book) {
+    if (!book || book.mark === 'dislike' || book.mark === 'block') return null;
+    if (book.chapter != null) return 'reading';
+    if (book.followed) return 'follow';
+    if (book.mark === 'like') return 'like';
+    return book.readLater ? 'later' : null;
+  }
+
   globalThis.WebnovelBookState = Object.freeze({
     BOARD_COL_IDS: Object.freeze([...BOARD_COL_IDS]),
+    ribbonKind,
     canonicalBookId,
     cleanBookTitle,
     normalizeBook,

@@ -351,7 +351,7 @@
     html[data-webnovel-tagfilter="library"] ul.lib-books .g_thumb img { display:block!important;width:100%!important;height:100%!important;object-fit:cover!important }
     .${NATIVE}tools { margin:0 16px 24px;color:var(--ss-text);font:13px/1.4 var(--ss-font) }
     .${NATIVE}row,.${NATIVE}filters { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
-    .${NATIVE}filters { gap:4px;padding:4px;border:1px solid var(--ss-border);border-radius:999px;background:var(--ss-surface-2) }
+    .${NATIVE}filters { gap:4px;padding:4px;border:0;border-radius:999px;background:var(--ss-surface-2) }
     .${NATIVE}search { position:relative;flex:1 1 136px }
     .${NATIVE}search .ss-icon { position:absolute;inset:8px auto auto 8px;color:var(--ss-text-2);pointer-events:none }
     .${NATIVE}search > input { width:100%;padding-inline-start:32px }
@@ -366,7 +366,8 @@
     .${NATIVE}bottom > p { margin:0 }
     .${NATIVE}continue { text-decoration:none;max-width:100% }
     .${NATIVE}new { position:absolute;inset:8px auto auto 8px }
-    @media(max-width:1100px) { html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(5,minmax(0,1fr)) } }
+    @media(min-width:861px) { html[data-ss-cols][data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(var(--ss-cols),minmax(0,1fr)) } }
+    @media(max-width:1100px) { html:not([data-ss-cols])[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(5,minmax(0,1fr)) } }
     @media(max-width:860px) { html[data-webnovel-tagfilter="library"] ul.g_row.lib-books { grid-template-columns:repeat(4,minmax(0,1fr)) } }
     @media(max-width:620px) {
       html[data-webnovel-tagfilter="library"] :is(.g_sub_hd .g_wrap,.j_lib_books.lib-books-wrap) { width:calc(100% - 24px)!important }
