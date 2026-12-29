@@ -1,9 +1,12 @@
-# Checkpoint — 2026-12-18
+# Checkpoint — 2026-12-29
 
 ## Now
+Version 0.3.4 holds the library "new chapters" badge fix. Userscript managers update from the latest GitHub release, so they get it only once v0.3.4 is released with `dist/storyshelf.user.js`. Next action: Saketh authorizes that release and checks the badge on the logged-in /library page. Earlier state, from 2026-12-18:
+
 v0.3.2 is released. On top of it, an uncommitted UI redesign made with the impeccable skill: "Bookmark ribbon" in a Material 3 tonal dark world. Next action: Saketh checks it in real Firefox with Violentmonkey (logged in), then authorizes a commit and a release. Commit with it: PRODUCT.md, DESIGN.md, `.impeccable/design.json`, `.impeccable/surfaces/`; `.impeccable/review/` and `.impeccable/mocks/` are scratch.
 
 ## Changed
+- `src/library-sync.js`, `src/library-enhancer.js`, `src/progress-tracker.js` (2026-12-29): the new-chapter count on a book WebNovel flags as updated is the chapters left to read, not a placeholder 1; reading lowers it. Tests in `test/library-enhancer.test.js` and `test/progress-tracker.test.js`.
 - `PRODUCT.md` (new): product facts, users, principles (never slow the page, blend in, few clicks, ship only what works).
 - `DESIGN.md`, `.impeccable/design.json` (new): the design system, written from the shipped code.
 - `.impeccable/surfaces/src-ui-kit-js.md` (new): surface brief and direction contract for the browse surfaces.
@@ -25,6 +28,7 @@ v0.3.2 is released. On top of it, an uncommitted UI redesign made with the impec
 - `screenshots/browse.png`, `screenshots/settings.png`: new look. `screenshots/reader.png` still shows the old look.
 
 ## Verified
+- 2026-12-29, badge fix: `npm test`: 113 passed, 0 failed. `npm run build`: OK. Not verified in a browser.
 - `npm test`: 104 passed, 0 failed. `npm run build`: OK.
 - `impeccable detect --json --changed`: 5 drift notes against DESIGN.md (ribbon drop-shadow blacks, 16px coarse-pointer input, one site-theme shadow, a false positive on the unstyled settings HTML); none are layout bugs.
 - Headless Chromium at 1280px: header StoryShelf button opens and closes the panel; filter-bar gear opens it; "Cards per row" 5 gives 5 browse columns after reload; Library dialog shows all four ribbon kinds and the hover action pill; Contents dialog checked on an intercepted chapter page with the real catalog.
@@ -33,6 +37,7 @@ v0.3.2 is released. On top of it, an uncommitted UI redesign made with the impec
 - Not verified: real Firefox + Violentmonkey, logged in; a live chapter page; Chrome + Tampermonkey; settings changes applying without reload (the test shim has no change listener).
 
 ## Locked
+- "N new chapters" on a book WebNovel flags as updated means chapters left to read (Saketh, 2026-12-29).
 - Logged-in native library progress is authoritative when available.
 - Missing read progress is displayed as zero, never a fake percentage.
 - Distribution is a userscript; there is no browser extension build.

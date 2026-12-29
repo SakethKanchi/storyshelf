@@ -46,7 +46,10 @@
         const cover = entry.cover ?? book.cover;
         const chapter = entry.chapter ?? book.chapter;
         const totalChapters = entry.totalChapters ?? book.totalChapters;
-        const freshChapters = entry.hasUpdate ? Math.max(1, book.freshChapters) : book.followed ? book.freshChapters : 0;
+        const left = totalChapters > 0 ? Math.max(0, totalChapters - (chapter ?? 0)) : null;
+        // WebNovel only flags that a book has an update, so the count is the chapters left to read.
+        const freshChapters = entry.hasUpdate ? left ?? Math.max(1, book.freshChapters)
+          : book.followed ? Math.min(book.freshChapters, left ?? Infinity) : 0;
         if (book.inLibrary && title === book.title && cover === book.cover && chapter === book.chapter
           && totalChapters === book.totalChapters && freshChapters === book.freshChapters) continue;
         const lastReadAt = chapter > 0 && chapter !== book.chapter ? now : book.lastReadAt;

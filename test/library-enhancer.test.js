@@ -118,7 +118,7 @@ test('automatic library sync imports progress, reconciles membership, and preser
   const books = await storage.getBooks();
   assert.deepEqual(
     ['title', 'cover', 'chapter', 'totalChapters', 'freshChapters', 'inLibrary'].map((field) => books[700001][field]),
-    ['Zebra Island', 'https://book-pic.webnovel.com/bookcover/700001?imageMogr2/thumbnail/150x', 84, 219, 1, true],
+    ['Zebra Island', 'https://book-pic.webnovel.com/bookcover/700001?imageMogr2/thumbnail/150x', 84, 219, 135, true],
   );
   assert.deepEqual(
     ['title', 'chapter', 'totalChapters', 'mark', 'followed', 'readLater', 'inLibrary'].map((field) => books[700002][field]),
@@ -306,6 +306,28 @@ test('native Title A–Z uses the displayed title rather than id or insertion or
   sort.value = 'title';
   sort.emit('change');
   assert.deepEqual(titles(list), ['apple', 'éclair', 'Zebra']);
+});
+
+test('an updated library book counts every chapter left to read', async () => {
+  const { list, storage, domChange } = setup({ native: true, lastSyncAt: Date.now(), books: {
+    700001: { chapter: 89, totalChapters: 95, freshChapters: 1, inLibrary: true },
+    700003: { chapter: 90, totalChapters: 95, followed: true, freshChapters: 6, inLibrary: true },
+  } });
+  const behind = card('Behind', '/book/700001', '89/95', { updated: true });
+  const caughtUp = card('Caught up', '/book/700002', '95/95', { updated: true });
+  const followed = card('Followed', '/book/700003', '93/95');
+  const unknown = card('Unknown total', '/book/700004', '', { updated: true });
+  list.append(behind, caughtUp, followed, unknown);
+  domChange();
+  await settle();
+  const badge = (item) => item.querySelector('.ss-badge--accent')?.textContent;
+  assert.equal(badge(behind), '6 new chapters');
+  assert.equal(badge(caughtUp), undefined);
+  assert.equal(caughtUp.querySelector(`.${NATIVE}continue`).textContent, 'Continue reading');
+  assert.equal(badge(followed), '2 new chapters');
+  assert.equal(badge(unknown), '1 new chapter');
+  const books = await storage.getBooks();
+  assert.deepEqual([700001, 700002, 700003, 700004].map((id) => books[id].freshChapters), [6, 0, 2, 1]);
 });
 
 test('checking followed books updates native badges, links, and the status', async () => {

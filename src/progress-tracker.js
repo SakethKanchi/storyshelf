@@ -104,6 +104,9 @@
       const next = { ...current, lastReadAt: Date.now() };
       if (chapter != null && (next.chapter == null || chapter > next.chapter)) next.chapter = chapter;
       if (total != null && (next.totalChapters == null || total > next.totalChapters)) next.totalChapters = total;
+      if (next.totalChapters > 0) {
+        next.freshChapters = Math.min(next.freshChapters, Math.max(0, next.totalChapters - (next.chapter ?? 0)));
+      }
       if (title && !next.title) next.title = title;
       if (cover && !next.cover) next.cover = cover;
       return next;

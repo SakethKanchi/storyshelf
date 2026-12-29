@@ -32,6 +32,16 @@ test('shows zero reading progress for a book that has not been started', async (
   assert.equal(page.data.books, undefined);
 });
 
+test('reading a chapter lowers the saved new-chapter count to what is left', async () => {
+  const page = pageFixture('/book/story_100001/chapter-93', {
+    books: { 100001: { title: 'Saved story', chapter: 89, totalChapters: 95, freshChapters: 6 } },
+  });
+  page.body.appendChild(new Element('h1', { text: 'Chapter 93' }));
+  await page.load('progress-tracker.js');
+  assert.equal(page.data.books[100001].chapter, 93);
+  assert.equal(page.data.books[100001].freshChapters, 2);
+});
+
 test('records chapters for saved books and never sends progress backwards', async () => {
   const page = pageFixture('/book/story_100001/chapter-12', { books: { 100001: { mark: 'like', chapter: 8 } } });
   const heading = page.body.appendChild(new Element('h1', { text: 'Chapter 12' }));

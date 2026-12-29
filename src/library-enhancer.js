@@ -245,7 +245,7 @@
         }
       }
       record.painted = true;
-      const fresh = book?.freshChapters || Number(record.hasUpdate);
+      const fresh = record.hasUpdate && record.shownTotal ? left : book?.freshChapters || Number(record.hasUpdate);
       if (record.fresh !== fresh) {
         record.fresh = fresh;
         if (fresh) {
